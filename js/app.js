@@ -1,3 +1,4 @@
+import { ChronovaClockPicker } from './clockPicker.js';
 import { EVENT_CATEGORIES } from './config.js';
 import {
   clearAllEvents,
@@ -9,6 +10,7 @@ import {
 } from './storage.js';
 import {
   formatLiveClock,
+  formatTargetTime,
   getCountdownBreakdown,
   getDefaultFutureInputs,
   getLocalTimezone,
@@ -85,7 +87,10 @@ const dom = {
   fieldDescription: document.getElementById('field-description'),
   fieldDate: document.getElementById('field-date'),
   fieldTime: document.getElementById('field-time'),
+  fieldTimeTrigger: document.getElementById('field-time-trigger'),
+  fieldTimeDisplay: document.getElementById('field-time-display'),
   fieldCategory: document.getElementById('field-category'),
+  clockPickerModal: document.getElementById('clock-picker-modal'),
   fieldImage: document.getElementById('field-image'),
   titleCharCount: document.getElementById('title-char-count'),
   descCharCount: document.getElementById('desc-char-count'),
@@ -139,11 +144,34 @@ function applySettingsToDom() {
   }
 }
 
+function syncTimeDisplay() {
+  const timeVal = dom.fieldTime.value.trim() || '20:00';
+  const refDate = dom.fieldDate.value.trim() || '2027-01-01';
+  dom.fieldTimeDisplay.textContent = formatTargetTime(
+    refDate,
+    timeVal,
+    state.settings.clockFormat,
+  );
+}
+
+const clockPicker = new ChronovaClockPicker({
+  modalEl: dom.clockPickerModal,
+  getClockFormat: () => state.settings.clockFormat,
+  onConfirm: (canonicalTime) => {
+    dom.fieldTime.value = canonicalTime;
+    syncTimeDisplay();
+    dom.fieldTimeTrigger.classList.remove('is-invalid');
+    dom.errorTime.hidden = true;
+    dom.errorTime.textContent = '';
+  },
+});
+
 function updateSettings(partial) {
   state.settings = { ...state.settings, ...partial };
   saveSettings(state.settings);
   applySettingsToDom();
   updateLiveClocks();
+  syncTimeDisplay();
   renderAll();
 }
 
@@ -509,7 +537,7 @@ function clearFormErrors() {
     [dom.fieldTitle, dom.errorTitle],
     [dom.fieldDescription, dom.errorDescription],
     [dom.fieldDate, dom.errorDate],
-    [dom.fieldTime, dom.errorTime],
+    [dom.fieldTimeTrigger, dom.errorTime],
     [dom.fieldImage, dom.errorImage],
   ].forEach(([input, errEl]) => {
     input.classList.remove('is-invalid');
@@ -547,6 +575,7 @@ function openCreateModal() {
   dom.fieldDescription.value = '';
   dom.fieldDate.value = defaults.targetDate;
   dom.fieldTime.value = defaults.targetTime;
+  syncTimeDisplay();
   dom.fieldCategory.value = EVENT_CATEGORIES[0];
   dom.fieldImage.value = '';
 
@@ -573,6 +602,7 @@ function openEditModal(eventId) {
   dom.fieldDescription.value = ev.description;
   dom.fieldDate.value = ev.targetDate;
   dom.fieldTime.value = ev.targetTime;
+  syncTimeDisplay();
   dom.fieldCategory.value = ev.category || EVENT_CATEGORIES[0];
   dom.fieldImage.value = ev.imageUrl || '';
 
@@ -622,7 +652,7 @@ function handleFormSubmit(e) {
   }
 
   if (!targetTime) {
-    setFieldError(dom.fieldTime, dom.errorTime, 'Please select a target time.');
+    setFieldError(dom.fieldTimeTrigger, dom.errorTime, 'Please select a target time.');
     hasErrors = true;
   }
 
@@ -865,6 +895,9 @@ function bindEvents() {
 
   // Form events
   dom.form.addEventListener('submit', handleFormSubmit);
+  dom.fieldTimeTrigger.addEventListener('click', () => {
+    clockPicker.open(dom.fieldTime.value);
+  });
   dom.fieldTitle.addEventListener('input', () => {
     dom.titleCharCount.textContent = `${dom.fieldTitle.value.length}/80`;
   });
@@ -913,7 +946,9 @@ function bindEvents() {
   // Global Escape key handler
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (!dom.confirmModal.hidden) {
+      if (!dom.clockPickerModal.hidden) {
+        clockPicker.close();
+      } else if (!dom.confirmModal.hidden) {
         closeModal('confirm-modal');
       } else if (!dom.formModal.hidden) {
         closeModal('event-form-modal');
