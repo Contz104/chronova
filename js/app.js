@@ -1,5 +1,5 @@
-import { ChronovaClockPicker } from './clockPicker.js';
-import { EVENT_CATEGORIES } from './config.js';
+import { ChronovaClockPicker } from './clockPicker.js?v=2.1';
+import { EVENT_CATEGORIES } from './config.js?v=2.1';
 import {
   clearAllEvents,
   generateId,
@@ -7,7 +7,7 @@ import {
   loadSettings,
   saveEvents,
   saveSettings,
-} from './storage.js';
+} from './storage.js?v=2.1';
 import {
   formatLiveClock,
   formatTargetTime,
@@ -16,7 +16,7 @@ import {
   getLocalTimezone,
   padUnit,
   parseLocalDateTime,
-} from './timeEngine.js';
+} from './timeEngine.js?v=2.1';
 import {
   attachImageErrorFallbacks,
   buildDetailsContentHtml,
@@ -25,7 +25,7 @@ import {
   buildSpotlightHtml,
   isValidHttpUrl,
   showToast,
-} from './ui.js';
+} from './ui.js?v=2.1';
 
 const state = {
   events: [],
