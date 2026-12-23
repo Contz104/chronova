@@ -1311,7 +1311,10 @@ async function handleRegisterSubmit(e) {
       dom.registerPassword.value = '';
       dom.registerConfirm.value = '';
       if (res.verificationSent) {
-        showAuthAlert('Account created! Please check your inbox to verify your email.', 'success');
+        showAuthAlert(
+          'Account created! Please check your inbox and Spam / Junk folder (verification emails sometimes land in Spam without a notification) to verify your email.',
+          'success',
+        );
       }
     }
   } finally {
@@ -1445,7 +1448,10 @@ function bindEvents() {
         startCloudSession(res.user);
         showToast('Email Verified', 'Welcome to CHRONOVA Cloud Sync!', 'success');
       } else {
-        showAuthAlert('Email is not verified yet. Please click the verification link in your inbox first.', 'warning');
+        showAuthAlert(
+          'Email is not verified yet. Please click the verification link in your inbox or Spam / Junk folder first.',
+          'warning',
+        );
       }
     } finally {
       setButtonLoading(dom.verifyCheckBtn, false, 'Checking...', "I've Verified — Continue");
@@ -1473,7 +1479,11 @@ function bindEvents() {
     if (!authService) return;
     const res = await authService.resendVerificationEmail();
     if (res.ok) {
-      showToast('Verification Email Sent', 'Check your inbox to verify your email.', 'success');
+      showToast(
+        'Verification Email Sent',
+        'Check your inbox and Spam / Junk folder to verify your email.',
+        'success',
+      );
     } else {
       showToast('Verification Error', res.error, 'danger');
     }
