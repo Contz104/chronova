@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="CHRONOVA — Live Countdown Experience Platform by CONTZ104 (Starless Studio). Track upcoming milestones with real-time precision. Every Second Leads Somewhere." />
-  <meta name="keywords" content="CHRONOVA, live countdown timer, event countdown, Starless Studio, CONTZ104" />
+  <meta name="description" content="CHRONOVA — Live Countdown Experience Platform by CONTZ104 (Starless Studio). Real-time cross-device cloud countdowns powered by Firebase. Every Second Leads Somewhere." />
+  <meta name="keywords" content="CHRONOVA, live countdown timer, Firebase cloud sync, event countdown, Starless Studio, CONTZ104" />
   <meta name="author" content="CONTZ104 — Starless Studio" />
   <meta name="theme-color" content="#0B0B0B" />
   <meta property="og:title" content="CHRONOVA — Every Second Leads Somewhere." />
-  <meta property="og:description" content="Personal live countdown experience platform with real-time precision, dark futuristic dashboard, and local browser persistence." />
+  <meta property="og:description" content="Personal live countdown experience platform with real-time precision and cross-device Firebase cloud sync." />
   <meta property="og:type" content="website" />
   <title>CHRONOVA — Every Second Leads Somewhere.</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/reset.css?v=2.2" />
-  <link rel="stylesheet" href="./css/variables.css?v=2.2" />
-  <link rel="stylesheet" href="./css/layout.css?v=2.2" />
-  <link rel="stylesheet" href="./css/components.css?v=2.2" />
+  <link rel="stylesheet" href="./css/reset.css?v=3.0" />
+  <link rel="stylesheet" href="./css/variables.css?v=3.0" />
+  <link rel="stylesheet" href="./css/layout.css?v=3.0" />
+  <link rel="stylesheet" href="./css/components.css?v=3.0" />
 </head>
 <body>
   <!-- Ambient Background -->
@@ -28,10 +28,165 @@
     <div class="ambient-grid"></div>
   </div>
 
+  <!-- AUTH INITIALIZATION LOADING SCREEN -->
+  <div id="auth-loading-screen" class="auth-loading-screen" role="status" aria-live="polite">
+    <img src="./assets/favicon.svg" alt="" class="auth-brand-mark" width="48" height="48" />
+    <div class="auth-spinner" aria-hidden="true"></div>
+    <p class="auth-subtext">Initializing CHRONOVA Cloud Sync...</p>
+  </div>
+
+  <!-- AUTHENTICATION SCREEN (LOGIN / REGISTER / FORGOT PASSWORD / VERIFY EMAIL) -->
+  <main id="auth-screen" class="auth-screen" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="./assets/favicon.svg" alt="" class="auth-brand-mark" width="48" height="48" />
+        <div>
+          <div class="brand-name" style="font-size: 1.35rem;">CHRONOVA</div>
+          <div class="brand-tagline">Every Second Leads Somewhere.</div>
+        </div>
+      </div>
+
+      <!-- Firebase Placeholder Config Notice -->
+      <div id="firebase-setup-notice" class="auth-alert auth-alert--warning" hidden>
+        <strong>Firebase Configuration Required:</strong> Add your Firebase Spark Web App config to
+        <code>js/firebaseConfig.js</code> (see <code>FIREBASE_SETUP.md</code>) to enable cloud accounts &amp; cross-device sync.
+      </div>
+
+      <!-- Auth Status / Error Alert -->
+      <div id="auth-alert" class="auth-alert" role="alert" hidden></div>
+
+      <!-- Login / Register Tabs -->
+      <div id="auth-mode-tabs" class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button type="button" id="tab-login" class="auth-tab-btn is-active" role="tab" aria-selected="true" data-auth-mode="login">Sign In</button>
+        <button type="button" id="tab-register" class="auth-tab-btn" role="tab" aria-selected="false" data-auth-mode="register">Register</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="login-email" class="form-label"><span>Email Address <span class="required">*</span></span></label>
+          <input type="email" id="login-email" class="input-field" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="login-password" class="form-label"><span>Password <span class="required">*</span></span></label>
+          <div class="password-field-wrap">
+            <input type="password" id="login-password" class="input-field" autocomplete="current-password" placeholder="Enter your password" required />
+            <button type="button" class="password-toggle-btn" data-toggle-password="login-password" aria-label="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" id="goto-forgot-btn" class="auth-inline-link">Forgot password?</button>
+
+        <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width: 100%;">
+          Sign In to CHRONOVA
+        </button>
+      </form>
+
+      <!-- REGISTER FORM (Email + Password + Confirm Password ONLY) -->
+      <form id="register-form" class="auth-form" novalidate hidden>
+        <div class="form-group">
+          <label for="register-email" class="form-label"><span>Email Address <span class="required">*</span></span></label>
+          <input type="email" id="register-email" class="input-field" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="register-password" class="form-label"><span>Password <span class="required">*</span></span></label>
+          <div class="password-field-wrap">
+            <input type="password" id="register-password" class="input-field" autocomplete="new-password" placeholder="Minimum 6 characters" required />
+            <button type="button" class="password-toggle-btn" data-toggle-password="register-password" aria-label="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="register-confirm" class="form-label"><span>Confirm Password <span class="required">*</span></span></label>
+          <div class="password-field-wrap">
+            <input type="password" id="register-confirm" class="input-field" autocomplete="new-password" placeholder="Re-enter your password" required />
+            <button type="button" class="password-toggle-btn" data-toggle-password="register-confirm" aria-label="Show confirm password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="register-submit-btn" class="btn btn-primary" style="width: 100%;">
+          Create CHRONOVA Account
+        </button>
+      </form>
+
+      <!-- FORGOT PASSWORD FORM -->
+      <form id="forgot-form" class="auth-form" novalidate hidden>
+        <div>
+          <h2 class="auth-heading">Reset Password</h2>
+          <p class="auth-subtext" style="margin-top: 4px;">Enter your registered email and we will send you a password reset link.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="forgot-email" class="form-label"><span>Email Address <span class="required">*</span></span></label>
+          <input type="email" id="forgot-email" class="input-field" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+
+        <button type="submit" id="forgot-submit-btn" class="btn btn-primary" style="width: 100%;">
+          Send Reset Email
+        </button>
+
+        <button type="button" id="back-to-login-btn" class="btn btn-secondary" style="width: 100%;">
+          Back to Sign In
+        </button>
+      </form>
+
+      <!-- EMAIL VERIFICATION GATE VIEW -->
+      <div id="verify-email-panel" class="auth-form" hidden>
+        <div style="text-align: center;">
+          <h2 class="auth-heading">Verify Your Email</h2>
+          <p class="auth-subtext" style="margin-top: 6px;">
+            We sent a verification link to your inbox. Please click the link to unlock your synced CHRONOVA dashboard.
+          </p>
+        </div>
+
+        <div id="verify-email-address" class="verify-email-badge">user@example.com</div>
+
+        <div class="auth-stack-actions">
+          <button type="button" id="verify-check-btn" class="btn btn-primary" style="width: 100%;">
+            I've Verified — Continue
+          </button>
+          <button type="button" id="verify-resend-btn" class="btn btn-secondary" style="width: 100%;">
+            Resend Verification Email
+          </button>
+          <button type="button" id="verify-logout-btn" class="btn btn-ghost" style="width: 100%;">
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- Local Preview Mode fallback (ONLY visible when Firebase placeholders are not yet configured) -->
+      <button type="button" id="local-preview-btn" class="btn btn-secondary" style="width: 100%;" hidden>
+        Open Local Preview Mode (No Cloud Sync)
+      </button>
+    </div>
+
+    <div class="auth-footer-credit">
+      Starless Studio · Developer CONTZ104 · Firebase Spark Free Tier
+    </div>
+  </main>
+
   <!-- Mobile Sidebar Backdrop -->
   <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
 
-  <div class="app-shell">
+  <!-- PROTECTED DASHBOARD SHELL -->
+  <div id="app-shell" class="app-shell" hidden>
     <!-- Sidebar Navigation -->
     <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
       <div class="sidebar-top">
@@ -98,6 +253,10 @@
           <div id="sidebar-live-date" class="sidebar-clock-date">Loading date...</div>
         </div>
 
+        <button type="button" id="sidebar-logout-btn" class="btn btn-secondary btn-sm" style="width: 100%;">
+          Sign Out
+        </button>
+
         <div class="studio-credit">
           <span>Starless Studio</span>
           <a href="https://github.com/Contz104" target="_blank" rel="noopener noreferrer">CONTZ104</a>
@@ -126,6 +285,40 @@
         </div>
 
         <div class="topbar-actions">
+          <!-- Cloud Sync Status Pill -->
+          <div id="sync-status-pill" class="sync-pill" role="status" aria-live="polite" title="Database synchronization status">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="sync-status-text" class="sync-pill-text">Syncing...</span>
+          </div>
+
+          <!-- Account Menu -->
+          <div class="account-menu-wrap">
+            <button type="button" id="account-menu-btn" class="account-trigger" aria-haspopup="menu" aria-expanded="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span id="account-trigger-email" class="account-trigger-email">Account</span>
+            </button>
+
+            <div id="account-dropdown" class="account-dropdown" role="menu" hidden>
+              <div class="account-dropdown-header">
+                <div class="account-dropdown-label">Signed In Account</div>
+                <div id="account-dropdown-email" class="account-dropdown-email">-</div>
+                <div id="account-dropdown-status" class="account-dropdown-status">Verified Email</div>
+              </div>
+              <button type="button" id="account-migrate-btn" class="btn btn-secondary btn-sm" style="width: 100%;" hidden>
+                Migrate Local Countdowns
+              </button>
+              <button type="button" id="account-settings-btn" class="btn btn-secondary btn-sm" style="width: 100%;">
+                Settings
+              </button>
+              <button type="button" id="account-logout-btn" class="btn btn-danger btn-sm" style="width: 100%;">
+                Sign Out
+              </button>
+            </div>
+          </div>
+
           <button type="button" id="topbar-create-btn" class="btn btn-primary">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -137,20 +330,31 @@
       </header>
 
       <main class="main-content">
-        <!-- DASHBOARD VIEW (also powers Upcoming / Completed quick filters) -->
+        <!-- Offline Indicator Banner -->
+        <div id="offline-banner" class="status-banner status-banner--offline" role="status" hidden>
+          <span>You are currently offline. Countdowns continue locally and pending sync/cleanup will resume automatically when reconnected.</span>
+        </div>
+
+        <!-- Optional Email Verification Banner (when REQUIRE_EMAIL_VERIFICATION is false) -->
+        <div id="verification-banner" class="status-banner status-banner--verify" role="status" hidden>
+          <span>Your email address is not yet verified. Please verify your email for full account security.</span>
+          <button type="button" id="banner-resend-verify-btn" class="btn btn-secondary btn-sm">Resend Verification</button>
+        </div>
+
+        <!-- DASHBOARD VIEW -->
         <section id="view-dashboard" class="view-section" aria-label="Countdown Dashboard">
           <!-- Welcome Banner -->
           <div class="welcome-banner">
             <div>
               <div class="welcome-eyebrow">
                 <span class="live-dot" aria-hidden="true"></span>
-                <span>CHRONOVA · Starless Studio</span>
+                <span>CHRONOVA v2 · Starless Studio</span>
               </div>
               <h1 class="welcome-title">
                 Every Second <span>Leads Somewhere.</span>
               </h1>
               <p id="welcome-subtitle" class="welcome-subtitle">
-                Track upcoming milestones, personal moments, and future launches in real time using your live local clock.
+                Track upcoming milestones, personal moments, and future launches synchronized in real time across your devices.
               </p>
             </div>
 
@@ -180,7 +384,7 @@
                 </span>
               </div>
               <div id="stat-total" class="stat-value">0</div>
-              <div class="stat-caption">Saved in browser storage</div>
+              <div id="stat-storage-caption" class="stat-caption">Synced to Cloud Firestore</div>
             </article>
 
             <article class="stat-card">
@@ -221,7 +425,7 @@
                 </span>
               </div>
               <div id="stat-completed" class="stat-value">0</div>
-              <div class="stat-caption">Milestones reached</div>
+              <div class="stat-caption">Auto-cleaned upon expiration</div>
             </article>
           </div>
 
@@ -278,12 +482,33 @@
         <section id="view-settings" class="view-section" aria-label="Settings" hidden>
           <div class="section-header">
             <div>
-              <h1 class="section-title">Settings &amp; Preferences</h1>
-              <p class="section-subtitle">Customize your clock display, dark futuristic theme, and local data.</p>
+              <h1 class="section-title">Settings &amp; Account</h1>
+              <p class="section-subtitle">Manage your cloud account, clock display, dark futuristic theme, and data.</p>
             </div>
           </div>
 
           <div class="settings-grid">
+            <!-- Account & Cloud Sync -->
+            <div class="settings-card">
+              <h2 class="settings-card-title">Cloud Account &amp; Sync</h2>
+
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Authenticated Email</div>
+                  <div id="settings-account-email" class="settings-row-desc">Not signed in</div>
+                </div>
+                <button type="button" id="settings-logout-btn" class="btn btn-danger btn-sm">Sign Out</button>
+              </div>
+
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">LocalStorage Migration</div>
+                  <div class="settings-row-desc">Import countdowns previously saved in this browser to your cloud account.</div>
+                </div>
+                <button type="button" id="settings-migrate-btn" class="btn btn-secondary btn-sm">Check Local Data</button>
+              </div>
+            </div>
+
             <!-- Display & Clock -->
             <div class="settings-card">
               <h2 class="settings-card-title">Time &amp; Display</h2>
@@ -352,22 +577,22 @@
               <div class="settings-row">
                 <div>
                   <div class="settings-row-label">Clear All Countdown Data</div>
-                  <div class="settings-row-desc">Permanently remove every saved countdown from browser LocalStorage.</div>
+                  <div class="settings-row-desc">Permanently delete every saved countdown in your active storage.</div>
                 </div>
                 <button type="button" id="clear-all-btn" class="btn btn-danger btn-sm">
                   Clear All Data
                 </button>
               </div>
               <p class="form-hint" id="storage-summary-text">
-                All countdowns are stored locally on this device — no cloud account or paid backend required.
+                Expired countdowns are cleaned up automatically to keep your free Firebase Spark storage lean.
               </p>
             </div>
 
             <!-- About & Credits -->
-            <div class="settings-card">
+            <div class="settings-card" style="grid-column: 1 / -1;">
               <h2 class="settings-card-title">About CHRONOVA</h2>
               <p class="settings-row-desc">
-                CHRONOVA is a personal live countdown experience platform crafted for tracking future moments with real-time precision and calm futuristic clarity.
+                CHRONOVA v2 is a personal live countdown experience platform with Firebase Authentication and real-time Cloud Firestore synchronization, optimized for the 100% free Firebase Spark plan.
               </p>
               <div class="credit-list">
                 <div class="credit-row">
@@ -548,6 +773,35 @@
     </div>
   </div>
 
+  <!-- LOCALSTORAGE MIGRATION CONFIRMATION MODAL -->
+  <div id="migration-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="migration-modal-title" hidden>
+    <div class="modal-dialog modal-dialog--confirm" style="max-width: 490px;">
+      <div class="modal-header">
+        <h2 id="migration-modal-title" class="modal-title">Migrate Local Countdowns</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="migration-modal" aria-label="Close migration dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="settings-row-desc" style="font-size: 0.88rem; line-height: 1.6;">
+          We detected existing countdowns saved in your browser's LocalStorage. Would you like to safely import them into your synced Cloud Firestore account?
+        </p>
+        <div id="migration-summary-box" class="migration-summary-box"></div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="migration-keep-backup" checked />
+          <span>Keep original LocalStorage records as a safe backup after migration completes.</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="migration-modal">Not Now</button>
+        <button type="button" id="migration-confirm-btn" class="btn btn-primary">Import to Cloud</button>
+      </div>
+    </div>
+  </div>
+
   <!-- DELETE / CLEAR CONFIRMATION MODAL -->
   <div id="confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
     <div class="modal-dialog modal-dialog--confirm">
@@ -684,6 +938,6 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" role="region" aria-label="Notifications" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=2.2"></script>
+  <script type="module" src="./js/app.js?v=3.0"></script>
 </body>
 </html>

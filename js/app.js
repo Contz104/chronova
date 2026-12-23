@@ -1,6 +1,17 @@
-import { ChronovaClockPicker } from './clockPicker.js?v=2.2';
-import { EVENT_CATEGORIES } from './config.js?v=2.2';
-import { ChronovaDatePicker } from './datePicker.js?v=2.2';
+import {
+  AuthService,
+  validateConfirmPassword,
+  validateEmail,
+  validatePassword,
+} from './authService.js?v=3.0';
+import { ExpiredCleanupService } from './cleanupService.js?v=3.0';
+import { ChronovaClockPicker } from './clockPicker.js?v=3.0';
+import { EVENT_CATEGORIES } from './config.js?v=3.0';
+import { ChronovaDatePicker } from './datePicker.js?v=3.0';
+import { initFirebase } from './firebaseClient.js?v=3.0';
+import { REQUIRE_EMAIL_VERIFICATION } from './firebaseConfig.js?v=3.0';
+import { FirestoreCountdownService } from './firestoreService.js?v=3.0';
+import { analyzeLocalMigration, executeLocalMigration } from './migrationService.js?v=3.0';
 import {
   clearAllEvents,
   generateId,
@@ -8,7 +19,7 @@ import {
   loadSettings,
   saveEvents,
   saveSettings,
-} from './storage.js?v=2.2';
+} from './storage.js?v=3.0';
 import {
   formatLiveClock,
   formatTargetDate,
@@ -18,7 +29,7 @@ import {
   getLocalTimezone,
   padUnit,
   parseLocalDateTime,
-} from './timeEngine.js?v=2.2';
+} from './timeEngine.js?v=3.0';
 import {
   attachImageErrorFallbacks,
   buildDetailsContentHtml,
@@ -27,9 +38,17 @@ import {
   buildSpotlightHtml,
   isValidHttpUrl,
   showToast,
-} from './ui.js?v=2.2';
+} from './ui.js?v=3.0';
 
 const state = {
+  mode: 'loading', // 'loading' | 'cloud' | 'local-preview'
+  firebaseConfigured: false,
+  user: null,
+  syncState: 'syncing', // 'synced' | 'syncing' | 'cached' | 'offline' | 'error' | 'local'
+  isOnline: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+  migrationPromptedForUid: null,
+  pendingMigrationPlan: null,
+
   events: [],
   settings: loadSettings(),
   activeNav: 'dashboard', // 'dashboard' | 'upcoming' | 'completed' | 'settings'
@@ -43,40 +62,104 @@ const state = {
   justCompletedIds: new Set(),
 };
 
+let authService = null;
+let firestoreService = null;
+let cleanupService = null;
+let authUnsubscribe = null;
+let periodicCleanupTimer = null;
+
 const dom = {
+  // Auth & Loading Screens
+  authLoadingScreen: document.getElementById('auth-loading-screen'),
+  authScreen: document.getElementById('auth-screen'),
+  appShell: document.getElementById('app-shell'),
+  firebaseSetupNotice: document.getElementById('firebase-setup-notice'),
+  authAlert: document.getElementById('auth-alert'),
+  authModeTabs: document.getElementById('auth-mode-tabs'),
+  tabLogin: document.getElementById('tab-login'),
+  tabRegister: document.getElementById('tab-register'),
+  loginForm: document.getElementById('login-form'),
+  loginEmail: document.getElementById('login-email'),
+  loginPassword: document.getElementById('login-password'),
+  loginSubmitBtn: document.getElementById('login-submit-btn'),
+  gotoForgotBtn: document.getElementById('goto-forgot-btn'),
+  registerForm: document.getElementById('register-form'),
+  registerEmail: document.getElementById('register-email'),
+  registerPassword: document.getElementById('register-password'),
+  registerConfirm: document.getElementById('register-confirm'),
+  registerSubmitBtn: document.getElementById('register-submit-btn'),
+  forgotForm: document.getElementById('forgot-form'),
+  forgotEmail: document.getElementById('forgot-email'),
+  forgotSubmitBtn: document.getElementById('forgot-submit-btn'),
+  backToLoginBtn: document.getElementById('back-to-login-btn'),
+  verifyEmailPanel: document.getElementById('verify-email-panel'),
+  verifyEmailAddress: document.getElementById('verify-email-address'),
+  verifyCheckBtn: document.getElementById('verify-check-btn'),
+  verifyResendBtn: document.getElementById('verify-resend-btn'),
+  verifyLogoutBtn: document.getElementById('verify-logout-btn'),
+  localPreviewBtn: document.getElementById('local-preview-btn'),
+
+  // Account, Sync & Banners
+  syncStatusPill: document.getElementById('sync-status-pill'),
+  syncStatusText: document.getElementById('sync-status-text'),
+  accountMenuBtn: document.getElementById('account-menu-btn'),
+  accountTriggerEmail: document.getElementById('account-trigger-email'),
+  accountDropdown: document.getElementById('account-dropdown'),
+  accountDropdownEmail: document.getElementById('account-dropdown-email'),
+  accountDropdownStatus: document.getElementById('account-dropdown-status'),
+  accountMigrateBtn: document.getElementById('account-migrate-btn'),
+  accountSettingsBtn: document.getElementById('account-settings-btn'),
+  accountLogoutBtn: document.getElementById('account-logout-btn'),
+  sidebarLogoutBtn: document.getElementById('sidebar-logout-btn'),
+  offlineBanner: document.getElementById('offline-banner'),
+  verificationBanner: document.getElementById('verification-banner'),
+  bannerResendVerifyBtn: document.getElementById('banner-resend-verify-btn'),
+  statStorageCaption: document.getElementById('stat-storage-caption'),
+  settingsAccountEmail: document.getElementById('settings-account-email'),
+  settingsLogoutBtn: document.getElementById('settings-logout-btn'),
+  settingsMigrateBtn: document.getElementById('settings-migrate-btn'),
+
+  // Migration Modal
+  migrationModal: document.getElementById('migration-modal'),
+  migrationSummaryBox: document.getElementById('migration-summary-box'),
+  migrationKeepBackup: document.getElementById('migration-keep-backup'),
+  migrationConfirmBtn: document.getElementById('migration-confirm-btn'),
+
+  // Sidebar & Navigation
   sidebar: document.getElementById('sidebar'),
   sidebarBackdrop: document.getElementById('sidebar-backdrop'),
   mobileMenuBtn: document.getElementById('mobile-menu-btn'),
-
   navItems: document.querySelectorAll('[data-nav]'),
   navCountTotal: document.getElementById('nav-count-total'),
   navCountActive: document.getElementById('nav-count-active'),
   navCountCompleted: document.getElementById('nav-count-completed'),
 
+  // Clocks
   sidebarLiveTime: document.getElementById('sidebar-live-time'),
   sidebarLiveDate: document.getElementById('sidebar-live-date'),
   topbarLiveTime: document.getElementById('topbar-live-time'),
   topbarLiveDate: document.getElementById('topbar-live-date'),
 
+  // Views & Stats
   viewDashboard: document.getElementById('view-dashboard'),
   viewSettings: document.getElementById('view-settings'),
-
   statTotal: document.getElementById('stat-total'),
   statActive: document.getElementById('stat-active'),
   statUpcoming: document.getElementById('stat-upcoming'),
   statCompleted: document.getElementById('stat-completed'),
   statNearestLabel: document.getElementById('stat-nearest-label'),
-
   spotlightContainer: document.getElementById('spotlight-container'),
   eventsContainer: document.getElementById('events-container'),
   eventsSectionTitle: document.getElementById('events-section-title'),
   eventsSectionSubtitle: document.getElementById('events-section-subtitle'),
 
+  // Filters
   searchInput: document.getElementById('search-input'),
   statusButtons: document.querySelectorAll('[data-status-filter]'),
   categoryFilter: document.getElementById('category-filter'),
   sortSelect: document.getElementById('sort-select'),
 
+  // Create Triggers
   topbarCreateBtn: document.getElementById('topbar-create-btn'),
   heroCreateBtn: document.getElementById('hero-create-btn'),
 
@@ -130,7 +213,7 @@ const dom = {
   storageSummaryText: document.getElementById('storage-summary-text'),
 };
 
-/* ---------- Settings & Theme ---------- */
+/* ---------- Settings, Theme & Pickers ---------- */
 
 function applySettingsToDom() {
   document.documentElement.dataset.theme = state.settings.theme;
@@ -200,6 +283,280 @@ function updateSettings(partial) {
   renderAll();
 }
 
+/* ---------- Sync & Network Status UI ---------- */
+
+function setSyncState(nextSync) {
+  state.syncState = nextSync;
+  const effective = !state.isOnline && state.mode === 'cloud' ? 'offline' : nextSync;
+
+  dom.syncStatusPill.className = 'sync-pill';
+
+  switch (effective) {
+    case 'synced':
+      dom.syncStatusPill.classList.add('sync-pill--synced');
+      dom.syncStatusText.textContent = 'Cloud Synced';
+      break;
+    case 'syncing':
+      dom.syncStatusPill.classList.add('sync-pill--syncing');
+      dom.syncStatusText.textContent = 'Syncing...';
+      break;
+    case 'cached':
+      dom.syncStatusPill.classList.add('sync-pill--syncing');
+      dom.syncStatusText.textContent = 'Syncing Cache';
+      break;
+    case 'offline':
+      dom.syncStatusPill.classList.add('sync-pill--offline');
+      dom.syncStatusText.textContent = 'Offline';
+      break;
+    case 'error':
+      dom.syncStatusPill.classList.add('sync-pill--error');
+      dom.syncStatusText.textContent = 'Sync Error';
+      break;
+    case 'local':
+    default:
+      dom.syncStatusPill.classList.add('sync-pill--offline');
+      dom.syncStatusText.textContent = 'Local Preview';
+      break;
+  }
+
+  dom.offlineBanner.hidden = state.isOnline || state.mode !== 'cloud';
+}
+
+function updateAccountUi() {
+  if (state.mode === 'local-preview') {
+    dom.accountTriggerEmail.textContent = 'Local Preview';
+    dom.accountDropdownEmail.textContent = 'Local Browser Storage';
+    dom.accountDropdownStatus.textContent = 'Cloud sync disabled (configure Firebase)';
+    dom.accountDropdownStatus.classList.add('is-unverified');
+    dom.accountLogoutBtn.textContent = 'Back to Sign In';
+    dom.sidebarLogoutBtn.textContent = 'Back to Sign In';
+    dom.settingsAccountEmail.textContent = 'Local Preview Mode (Firebase not configured)';
+    dom.settingsLogoutBtn.textContent = 'Back to Sign In';
+    dom.statStorageCaption.textContent = 'Saved locally in browser';
+    dom.verificationBanner.hidden = true;
+    dom.accountMigrateBtn.hidden = true;
+    dom.settingsMigrateBtn.hidden = true;
+    return;
+  }
+
+  const email = state.user?.email || 'Account';
+  const verified = Boolean(state.user?.emailVerified);
+
+  dom.accountTriggerEmail.textContent = email;
+  dom.accountDropdownEmail.textContent = email;
+  dom.accountDropdownStatus.textContent = verified ? 'Email Verified' : 'Email Not Verified';
+  dom.accountDropdownStatus.classList.toggle('is-unverified', !verified);
+  dom.accountLogoutBtn.textContent = 'Sign Out';
+  dom.sidebarLogoutBtn.textContent = 'Sign Out';
+  dom.settingsAccountEmail.textContent = `${email} (${verified ? 'Verified' : 'Unverified'})`;
+  dom.settingsLogoutBtn.textContent = 'Sign Out';
+  dom.statStorageCaption.textContent = 'Synced via Cloud Firestore';
+  dom.verificationBanner.hidden = verified;
+
+  const hasLocalEvents = loadEvents().length > 0;
+  dom.accountMigrateBtn.hidden = !hasLocalEvents;
+  dom.settingsMigrateBtn.hidden = false;
+}
+
+/* ---------- Auth Screen Switching ---------- */
+
+function showAuthAlert(message, type = 'info') {
+  if (!message) {
+    dom.authAlert.hidden = true;
+    dom.authAlert.textContent = '';
+    return;
+  }
+  dom.authAlert.className = 'auth-alert';
+  if (type === 'error') dom.authAlert.classList.add('auth-alert--error');
+  if (type === 'success') dom.authAlert.classList.add('auth-alert--success');
+  if (type === 'warning') dom.authAlert.classList.add('auth-alert--warning');
+  dom.authAlert.textContent = message;
+  dom.authAlert.hidden = false;
+}
+
+function setAuthPanel(panel) {
+  showAuthAlert('');
+
+  const showTabs = panel === 'login' || panel === 'register';
+  dom.authModeTabs.hidden = !showTabs;
+  dom.tabLogin.classList.toggle('is-active', panel === 'login');
+  dom.tabLogin.setAttribute('aria-selected', String(panel === 'login'));
+  dom.tabRegister.classList.toggle('is-active', panel === 'register');
+  dom.tabRegister.setAttribute('aria-selected', String(panel === 'register'));
+
+  dom.loginForm.hidden = panel !== 'login';
+  dom.registerForm.hidden = panel !== 'register';
+  dom.forgotForm.hidden = panel !== 'forgot';
+  dom.verifyEmailPanel.hidden = panel !== 'verify';
+}
+
+function showAuthView(panel = 'login') {
+  dom.authLoadingScreen.hidden = true;
+  dom.appShell.hidden = true;
+  dom.authScreen.hidden = false;
+  closeAllModals();
+  setAuthPanel(panel);
+}
+
+function showDashboardShell() {
+  dom.authLoadingScreen.hidden = true;
+  dom.authScreen.hidden = true;
+  dom.appShell.hidden = false;
+  updateAccountUi();
+  renderAll();
+}
+
+function setButtonLoading(btn, isLoading, loadingText, defaultText) {
+  btn.disabled = isLoading;
+  btn.textContent = isLoading ? loadingText : defaultText;
+}
+
+/* ---------- Cloud Sync, Cleanup & Migration ---------- */
+
+function stopCloudSession() {
+  if (firestoreService) {
+    firestoreService.unsubscribe();
+  }
+  if (periodicCleanupTimer !== null) {
+    window.clearInterval(periodicCleanupTimer);
+    periodicCleanupTimer = null;
+  }
+  state.events = [];
+  state.completedIds.clear();
+  state.justCompletedIds.clear();
+  state.pendingMigrationPlan = null;
+}
+
+async function runExpiredCleanupCheck(uid, eventsSnapshot = state.events) {
+  if (!uid || !cleanupService || state.mode !== 'cloud') return;
+
+  const expired = cleanupService.findExpiredEvents(eventsSnapshot, Date.now());
+  if (expired.length > 0) {
+    await cleanupService.cleanupExpiredEvents(uid, expired, {
+      onDeleted: (deletedIds) => {
+        if (deletedIds.length > 0) {
+          showToast(
+            'Expired Countdown Cleaned',
+            `${deletedIds.length} expired countdown${deletedIds.length > 1 ? 's' : ''} removed automatically.`,
+            'info',
+          );
+        }
+      },
+      onOfflineQueued: () => {
+        setSyncState('offline');
+      },
+    });
+  } else {
+    await cleanupService.flushPendingQueue(uid, {
+      onDeleted: (deletedIds) => {
+        if (deletedIds.length > 0) {
+          showToast(
+            'Pending Cleanup Synced',
+            `Removed ${deletedIds.length} expired countdown${deletedIds.length > 1 ? 's' : ''} after reconnection.`,
+            'success',
+          );
+        }
+      },
+    });
+  }
+}
+
+function checkAndPromptMigration(uid, cloudEvents, forceOpen = false) {
+  if (state.mode !== 'cloud' || !uid) return;
+
+  const localEvents = loadEvents();
+  if (localEvents.length === 0) {
+    if (forceOpen) {
+      showToast('No Local Countdowns', 'No countdowns found in browser LocalStorage.', 'info');
+    }
+    return;
+  }
+
+  const analysis = analyzeLocalMigration(localEvents, cloudEvents);
+  if (!analysis.hasMigratable) {
+    if (forceOpen) {
+      showToast(
+        'Already Up to Date',
+        `All ${analysis.totalLocal} local countdowns are already synced or expired.`,
+        'info',
+      );
+    }
+    return;
+  }
+
+  if (!forceOpen && state.migrationPromptedForUid === uid) return;
+  state.migrationPromptedForUid = uid;
+  state.pendingMigrationPlan = analysis;
+
+  dom.migrationSummaryBox.innerHTML = `
+    <div><strong>${analysis.toImport.length}</strong> active countdown${analysis.toImport.length === 1 ? '' : 's'} ready to import to Cloud Firestore.</div>
+    ${analysis.duplicates.length > 0 ? `<div>${analysis.duplicates.length} duplicate${analysis.duplicates.length === 1 ? '' : 's'} skipped automatically.</div>` : ''}
+    ${analysis.expired.length > 0 ? `<div>${analysis.expired.length} expired local countdown${analysis.expired.length === 1 ? '' : 's'} skipped.</div>` : ''}
+  `;
+  dom.migrationKeepBackup.checked = true;
+  openModal('migration-modal');
+}
+
+function startCloudSession(user) {
+  stopCloudSession();
+  state.mode = 'cloud';
+  state.user = user;
+  showDashboardShell();
+  setSyncState(state.isOnline ? 'syncing' : 'offline');
+
+  // Immediately flush any pending offline deletions belonging to this user
+  void cleanupService.flushPendingQueue(user.uid);
+
+  let firstSnapshotHandled = false;
+
+  firestoreService.subscribe(user.uid, {
+    onSyncState: (syncStatus) => {
+      setSyncState(syncStatus);
+    },
+    onData: (cloudEvents) => {
+      // Detect any expired documents immediately & clean them up
+      const expired = cleanupService.findExpiredEvents(cloudEvents, Date.now());
+      if (expired.length > 0) {
+        void runExpiredCleanupCheck(user.uid, cloudEvents);
+      }
+
+      // Hide any expired docs pending deletion from active UI immediately
+      state.events = cleanupService.filterActiveDisplayEvents(user.uid, cloudEvents);
+      renderAll();
+      updateAccountUi();
+
+      if (!firstSnapshotHandled) {
+        firstSnapshotHandled = true;
+        checkAndPromptMigration(user.uid, cloudEvents, false);
+      }
+    },
+    onError: (friendlyMsg) => {
+      showToast('Cloud Sync Error', friendlyMsg, 'danger');
+    },
+  });
+
+  // Lightweight periodic expiration check (every 60s, zero Firestore reads)
+  periodicCleanupTimer = window.setInterval(() => {
+    if (state.mode === 'cloud' && state.user) {
+      void runExpiredCleanupCheck(state.user.uid, state.events);
+    }
+  }, 60000);
+}
+
+function enterLocalPreviewMode() {
+  stopCloudSession();
+  state.mode = 'local-preview';
+  state.user = null;
+  state.events = loadEvents();
+  setSyncState('local');
+  showDashboardShell();
+  showToast(
+    'Local Preview Mode',
+    'Countdowns are stored in this browser until Firebase config is added.',
+    'info',
+  );
+}
+
 /* ---------- Navigation & Mobile Drawer ---------- */
 
 function closeMobileSidebar() {
@@ -214,9 +571,15 @@ function openMobileSidebar() {
   dom.mobileMenuBtn.setAttribute('aria-expanded', 'true');
 }
 
+function closeAccountDropdown() {
+  dom.accountDropdown.hidden = true;
+  dom.accountMenuBtn.setAttribute('aria-expanded', 'false');
+}
+
 function switchView(targetNav) {
   state.activeNav = targetNav;
   closeMobileSidebar();
+  closeAccountDropdown();
 
   dom.navItems.forEach((item) => {
     if (item.tagName === 'BUTTON') {
@@ -295,7 +658,10 @@ function computeFilteredEvents(nowMs) {
   const annotated = state.events.map((event) => ({
     event,
     breakdown: getCountdownBreakdown(event.targetDate, event.targetTime, nowMs),
-    targetMs: parseLocalDateTime(event.targetDate, event.targetTime),
+    targetMs:
+      typeof event.targetMs === 'number'
+        ? event.targetMs
+        : parseLocalDateTime(event.targetDate, event.targetTime),
   }));
 
   const filtered = annotated.filter(({ event, breakdown }) => {
@@ -321,7 +687,6 @@ function computeFilteredEvents(nowMs) {
     if (state.sortBy === 'title') {
       return a.event.title.localeCompare(b.event.title);
     }
-    // Default: Nearest target date (active events soonest first, then completed newest first)
     if (!a.breakdown.isCompleted && b.breakdown.isCompleted) return -1;
     if (a.breakdown.isCompleted && !b.breakdown.isCompleted) return 1;
     if (!a.breakdown.isCompleted && !b.breakdown.isCompleted) {
@@ -372,18 +737,24 @@ function updateSectionHeading(count) {
 function updateStorageSummary() {
   if (!dom.storageSummaryText) return;
   const count = state.events.length;
-  dom.storageSummaryText.textContent =
-    count === 0
-      ? 'LocalStorage currently holds 0 saved countdowns on this browser.'
-      : `LocalStorage currently stores ${count} countdown${count === 1 ? '' : 's'} on this browser.`;
+  if (state.mode === 'cloud') {
+    const pendingCount =
+      state.user && cleanupService ? cleanupService.getPendingIds(state.user.uid).length : 0;
+    dom.storageSummaryText.textContent =
+      `Cloud Firestore currently stores ${count} active countdown${count === 1 ? '' : 's'} for this account` +
+      (pendingCount > 0 ? ` (${pendingCount} expired cleanup pending reconnect).` : '.');
+  } else {
+    dom.storageSummaryText.textContent = `LocalStorage currently stores ${count} countdown${count === 1 ? '' : 's'} on this browser.`;
+  }
 }
 
 function renderDashboard() {
+  if (dom.appShell.hidden) return;
+
   const nowMs = Date.now();
   const { annotated, filtered } = computeFilteredEvents(nowMs);
   const nearest = updateStatsAndBadges(annotated);
 
-  // Sync completed ID tracking
   annotated.forEach(({ event, breakdown }) => {
     if (breakdown.isCompleted) {
       state.completedIds.add(event.id);
@@ -392,7 +763,6 @@ function renderDashboard() {
     }
   });
 
-  // Render Nearest Upcoming Spotlight on Dashboard / Upcoming view
   if (nearest && state.statusFilter !== 'completed') {
     dom.spotlightContainer.hidden = false;
     dom.spotlightContainer.innerHTML = buildSpotlightHtml(
@@ -450,7 +820,7 @@ function renderAll() {
   renderDashboard();
 }
 
-/* ---------- Live 1-Second Clock & In-Place Countdown Ticker ---------- */
+/* ---------- Live 1-Second Clock & Local Countdown Engine ---------- */
 
 function updateLiveClocks() {
   const now = new Date();
@@ -463,6 +833,7 @@ function updateLiveClocks() {
 
 function tickEverySecond() {
   updateLiveClocks();
+  if (dom.appShell.hidden) return;
 
   const nowMs = Date.now();
   let needsFullRerender = false;
@@ -478,8 +849,10 @@ function tickEverySecond() {
       newlyCompleted.push(event);
       needsFullRerender = true;
     } else if (!breakdown.isCompleted) {
-      // Update all visible live timer blocks for this event smoothly in place
-      const safeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(event.id) : event.id;
+      const safeId =
+        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+          ? CSS.escape(event.id)
+          : event.id;
       const timerNodes = document.querySelectorAll(
         `[data-countdown-id="${safeId}"][data-completed="false"]`,
       );
@@ -497,10 +870,20 @@ function tickEverySecond() {
   }
 
   if (needsFullRerender) {
-    renderDashboard();
     newlyCompleted.forEach((ev) => {
       showToast('EVENT COMPLETED', `"${ev.title}" has reached zero!`, 'success');
     });
+
+    if (state.mode === 'cloud' && state.user && cleanupService) {
+      // Immediately remove expired events from active dashboard & trigger Firestore delete (or offline queue)
+      const expiredIds = new Set(newlyCompleted.map((ev) => ev.id));
+      state.events = state.events.filter((ev) => !expiredIds.has(ev.id));
+      renderDashboard();
+      void runExpiredCleanupCheck(state.user.uid, newlyCompleted);
+    } else {
+      renderDashboard();
+    }
+
     window.setTimeout(() => {
       newlyCompleted.forEach((ev) => state.justCompletedIds.delete(ev.id));
     }, 2000);
@@ -534,23 +917,25 @@ function closeModal(modalId) {
   const modal = document.getElementById(modalId);
   if (!modal) return;
   modal.hidden = true;
-  if (modalId === 'event-details-modal') {
-    state.detailsEventId = null;
-  }
-  if (modalId === 'confirm-modal') {
-    state.confirmAction = null;
-  }
+  if (modalId === 'event-details-modal') state.detailsEventId = null;
+  if (modalId === 'confirm-modal') state.confirmAction = null;
 
-  const anyOpen = [dom.formModal, dom.detailsModal, dom.confirmModal].some(
-    (m) => m && !m.hidden,
-  );
+  const anyOpen = [
+    dom.formModal,
+    dom.detailsModal,
+    dom.confirmModal,
+    dom.migrationModal,
+  ].some((m) => m && !m.hidden);
   if (!anyOpen) {
     document.body.style.overflow = '';
   }
 }
 
 function closeAllModals() {
+  datePicker.close();
+  clockPicker.close();
   closeModal('confirm-modal');
+  closeModal('migration-modal');
   closeModal('event-form-modal');
   closeModal('event-details-modal');
 }
@@ -642,7 +1027,7 @@ function openEditModal(eventId) {
   dom.fieldTitle.focus();
 }
 
-function handleFormSubmit(e) {
+async function handleFormSubmit(e) {
   e.preventDefault();
   clearFormErrors();
 
@@ -683,7 +1068,8 @@ function handleFormSubmit(e) {
     hasErrors = true;
   }
 
-  if (targetDate && targetTime && Number.isNaN(parseLocalDateTime(targetDate, targetTime))) {
+  const targetMs = parseLocalDateTime(targetDate, targetTime);
+  if (targetDate && targetTime && Number.isNaN(targetMs)) {
     setFieldError(dom.fieldDateTrigger, dom.errorDate, 'Please enter a valid calendar date and time.');
     hasErrors = true;
   }
@@ -699,21 +1085,40 @@ function handleFormSubmit(e) {
 
   if (hasErrors) return;
 
-  const nowIso = new Date().toISOString();
+  // Cloud Firestore mode
+  if (state.mode === 'cloud' && state.user && firestoreService) {
+    const defaultText = existingId ? 'Save Changes' : 'Save Countdown';
+    setButtonLoading(dom.formSubmitBtn, true, 'Saving...', defaultText);
+    try {
+      const payload = { title, description, targetDate, targetTime, targetMs, category, imageUrl };
+      const result = existingId
+        ? await firestoreService.updateCountdown(state.user.uid, existingId, payload)
+        : await firestoreService.createCountdown(state.user.uid, payload);
 
+      if (!result.ok) {
+        showToast('Save Failed', result.error, 'danger');
+        return;
+      }
+
+      closeModal('event-form-modal');
+      if (state.activeNav === 'settings') switchView('dashboard');
+      showToast(
+        existingId ? 'Countdown Updated' : 'Countdown Synced',
+        `"${title}" saved to your cloud account.`,
+        'success',
+      );
+    } finally {
+      setButtonLoading(dom.formSubmitBtn, false, 'Saving...', defaultText);
+    }
+    return;
+  }
+
+  // Local Preview fallback mode (only when Firebase placeholders are still present)
+  const nowIso = new Date().toISOString();
   if (existingId) {
     const nextEvents = state.events.map((ev) =>
       ev.id === existingId
-        ? {
-            ...ev,
-            title,
-            description,
-            targetDate,
-            targetTime,
-            category,
-            imageUrl,
-            updatedAt: nowIso,
-          }
+        ? { ...ev, title, description, targetDate, targetTime, targetMs, category, imageUrl, updatedAt: nowIso }
         : ev,
     );
     const saved = saveEvents(nextEvents);
@@ -732,6 +1137,7 @@ function handleFormSubmit(e) {
       description,
       targetDate,
       targetTime,
+      targetMs,
       category,
       imageUrl,
       createdAt: nowIso,
@@ -745,16 +1151,13 @@ function handleFormSubmit(e) {
     }
     state.events = nextEvents;
     closeModal('event-form-modal');
-    if (state.activeNav === 'settings') {
-      switchView('dashboard');
-    } else {
-      renderAll();
-    }
+    if (state.activeNav === 'settings') switchView('dashboard');
+    else renderAll();
     showToast('Countdown Created', `"${title}" is now ticking live.`, 'success');
   }
 }
 
-/* ---------- Details & Confirmation Actions ---------- */
+/* ---------- Details, Delete & Clear Actions ---------- */
 
 function openDetailsModal(eventId) {
   const ev = state.events.find((item) => item.id === eventId);
@@ -772,7 +1175,24 @@ function requestDeleteEvent(eventId) {
   dom.confirmMessage.textContent = `Are you sure you want to permanently delete "${ev.title}"? This cannot be undone.`;
   dom.confirmActionBtn.textContent = 'Delete Countdown';
 
-  state.confirmAction = () => {
+  state.confirmAction = async () => {
+    if (state.mode === 'cloud' && state.user && firestoreService) {
+      setButtonLoading(dom.confirmActionBtn, true, 'Deleting...', 'Delete Countdown');
+      try {
+        const res = await firestoreService.deleteCountdown(state.user.uid, eventId);
+        if (!res.ok) {
+          showToast('Delete Failed', res.error, 'danger');
+          return;
+        }
+        if (state.detailsEventId === eventId) closeModal('event-details-modal');
+        closeModal('confirm-modal');
+        showToast('Countdown Deleted', `"${ev.title}" removed from cloud.`, 'info');
+      } finally {
+        setButtonLoading(dom.confirmActionBtn, false, 'Deleting...', 'Delete Countdown');
+      }
+      return;
+    }
+
     const nextEvents = state.events.filter((item) => item.id !== eventId);
     const saved = saveEvents(nextEvents);
     if (!saved.ok) {
@@ -781,9 +1201,7 @@ function requestDeleteEvent(eventId) {
     }
     state.events = nextEvents;
     state.completedIds.delete(eventId);
-    if (state.detailsEventId === eventId) {
-      closeModal('event-details-modal');
-    }
+    if (state.detailsEventId === eventId) closeModal('event-details-modal');
     closeModal('confirm-modal');
     renderAll();
     showToast('Countdown Deleted', `"${ev.title}" was removed.`, 'info');
@@ -798,11 +1216,29 @@ function requestClearAllData() {
     return;
   }
 
+  const targetName = state.mode === 'cloud' ? 'your Cloud Firestore account' : 'browser LocalStorage';
   dom.confirmTitle.textContent = 'Clear All Countdown Data?';
-  dom.confirmMessage.textContent = `This will permanently delete all ${state.events.length} saved countdowns from your browser LocalStorage. Are you sure?`;
+  dom.confirmMessage.textContent = `This will permanently delete all ${state.events.length} countdowns from ${targetName}. Are you sure?`;
   dom.confirmActionBtn.textContent = 'Clear Everything';
 
-  state.confirmAction = () => {
+  state.confirmAction = async () => {
+    if (state.mode === 'cloud' && state.user && firestoreService) {
+      setButtonLoading(dom.confirmActionBtn, true, 'Clearing...', 'Clear Everything');
+      try {
+        const ids = state.events.map((ev) => ev.id);
+        const res = await firestoreService.deleteAllCountdowns(state.user.uid, ids);
+        if (!res.ok) {
+          showToast('Clear Failed', res.error, 'danger');
+          return;
+        }
+        closeModal('confirm-modal');
+        showToast('All Data Cleared', 'All cloud countdowns have been deleted.', 'info');
+      } finally {
+        setButtonLoading(dom.confirmActionBtn, false, 'Clearing...', 'Clear Everything');
+      }
+      return;
+    }
+
     const cleared = clearAllEvents();
     if (!cleared.ok) {
       showToast('Clear Failed', cleared.error, 'danger');
@@ -818,10 +1254,287 @@ function requestClearAllData() {
   openModal('confirm-modal');
 }
 
-/* ---------- Event Listeners ---------- */
+/* ---------- Authentication Handlers ---------- */
+
+async function handleLoginSubmit(e) {
+  e.preventDefault();
+  showAuthAlert('');
+
+  if (!authService) {
+    showAuthAlert('Firebase is not configured yet. Follow FIREBASE_SETUP.md to add your config.', 'warning');
+    return;
+  }
+
+  const emailErr = validateEmail(dom.loginEmail.value);
+  if (emailErr) return showAuthAlert(emailErr, 'error');
+
+  const passErr = validatePassword(dom.loginPassword.value, false);
+  if (passErr) return showAuthAlert(passErr, 'error');
+
+  setButtonLoading(dom.loginSubmitBtn, true, 'Signing in...', 'Sign In to CHRONOVA');
+  try {
+    const res = await authService.login(dom.loginEmail.value, dom.loginPassword.value);
+    if (!res.ok) {
+      showAuthAlert(res.error, 'error');
+    } else {
+      dom.loginPassword.value = '';
+    }
+  } finally {
+    setButtonLoading(dom.loginSubmitBtn, false, 'Signing in...', 'Sign In to CHRONOVA');
+  }
+}
+
+async function handleRegisterSubmit(e) {
+  e.preventDefault();
+  showAuthAlert('');
+
+  if (!authService) {
+    showAuthAlert('Firebase is not configured yet. Follow FIREBASE_SETUP.md to add your config.', 'warning');
+    return;
+  }
+
+  const emailErr = validateEmail(dom.registerEmail.value);
+  if (emailErr) return showAuthAlert(emailErr, 'error');
+
+  const passErr = validatePassword(dom.registerPassword.value, true);
+  if (passErr) return showAuthAlert(passErr, 'error');
+
+  const confirmErr = validateConfirmPassword(dom.registerPassword.value, dom.registerConfirm.value);
+  if (confirmErr) return showAuthAlert(confirmErr, 'error');
+
+  setButtonLoading(dom.registerSubmitBtn, true, 'Creating account...', 'Create CHRONOVA Account');
+  try {
+    const res = await authService.register(dom.registerEmail.value, dom.registerPassword.value);
+    if (!res.ok) {
+      showAuthAlert(res.error, 'error');
+    } else {
+      dom.registerPassword.value = '';
+      dom.registerConfirm.value = '';
+      if (res.verificationSent) {
+        showAuthAlert('Account created! Please check your inbox to verify your email.', 'success');
+      }
+    }
+  } finally {
+    setButtonLoading(dom.registerSubmitBtn, false, 'Creating account...', 'Create CHRONOVA Account');
+  }
+}
+
+async function handleForgotSubmit(e) {
+  e.preventDefault();
+  showAuthAlert('');
+
+  if (!authService) {
+    showAuthAlert('Firebase is not configured yet. Follow FIREBASE_SETUP.md to add your config.', 'warning');
+    return;
+  }
+
+  const emailErr = validateEmail(dom.forgotEmail.value);
+  if (emailErr) return showAuthAlert(emailErr, 'error');
+
+  setButtonLoading(dom.forgotSubmitBtn, true, 'Sending reset link...', 'Send Reset Email');
+  try {
+    const res = await authService.sendPasswordReset(dom.forgotEmail.value);
+    if (!res.ok) {
+      showAuthAlert(res.error, 'error');
+    } else {
+      showAuthAlert(
+        'If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.',
+        'success',
+      );
+    }
+  } finally {
+    setButtonLoading(dom.forgotSubmitBtn, false, 'Sending reset link...', 'Send Reset Email');
+  }
+}
+
+async function handleLogout() {
+  closeAccountDropdown();
+  closeMobileSidebar();
+
+  if (state.mode === 'local-preview') {
+    stopCloudSession();
+    state.mode = 'loading';
+    showAuthView('login');
+    return;
+  }
+
+  if (!authService) return;
+  stopCloudSession();
+  const res = await authService.logout();
+  if (!res.ok) {
+    showToast('Sign Out Error', res.error, 'danger');
+  } else {
+    showToast('Signed Out', 'You have been signed out safely.', 'info');
+  }
+}
+
+async function handleMigrationConfirm() {
+  if (!state.pendingMigrationPlan || !state.user || !firestoreService) return;
+
+  const { toImport } = state.pendingMigrationPlan;
+  const keepBackup = dom.migrationKeepBackup.checked;
+
+  setButtonLoading(dom.migrationConfirmBtn, true, 'Importing...', 'Import to Cloud');
+  try {
+    const result = await executeLocalMigration({
+      uid: state.user.uid,
+      eventsToImport: toImport,
+      createCountdownFn: (uid, input) => firestoreService.createCountdown(uid, input),
+    });
+
+    if (result.ok) {
+      if (!keepBackup) {
+        clearAllEvents();
+      }
+      closeModal('migration-modal');
+      state.pendingMigrationPlan = null;
+      updateAccountUi();
+      showToast(
+        'Migration Complete',
+        `Imported ${result.importedCount} countdown${result.importedCount === 1 ? '' : 's'} to Cloud Firestore${keepBackup ? ' (local backup preserved).' : '.'}`,
+        'success',
+      );
+    } else {
+      showToast(
+        'Migration Partially Failed',
+        `Imported ${result.importedCount}, failed ${result.failedCount}. Original LocalStorage records were preserved safely.`,
+        'danger',
+      );
+    }
+  } finally {
+    setButtonLoading(dom.migrationConfirmBtn, false, 'Importing...', 'Import to Cloud');
+  }
+}
+
+/* ---------- Event Binding ---------- */
 
 function bindEvents() {
-  // Navigation
+  // Auth mode switching
+  dom.tabLogin.addEventListener('click', () => setAuthPanel('login'));
+  dom.tabRegister.addEventListener('click', () => setAuthPanel('register'));
+  dom.gotoForgotBtn.addEventListener('click', () => {
+    dom.forgotEmail.value = dom.loginEmail.value;
+    setAuthPanel('forgot');
+  });
+  dom.backToLoginBtn.addEventListener('click', () => setAuthPanel('login'));
+
+  // Auth form submissions
+  dom.loginForm.addEventListener('submit', (e) => void handleLoginSubmit(e));
+  dom.registerForm.addEventListener('submit', (e) => void handleRegisterSubmit(e));
+  dom.forgotForm.addEventListener('submit', (e) => void handleForgotSubmit(e));
+
+  // Password visibility toggles
+  document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetInput = document.getElementById(btn.dataset.togglePassword);
+      if (!targetInput) return;
+      const showing = targetInput.type === 'text';
+      targetInput.type = showing ? 'password' : 'text';
+      btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      btn.style.color = showing ? '' : 'var(--color-glow)';
+    });
+  });
+
+  // Email verification gate buttons
+  dom.verifyCheckBtn.addEventListener('click', async () => {
+    if (!authService) return;
+    setButtonLoading(dom.verifyCheckBtn, true, 'Checking...', "I've Verified — Continue");
+    try {
+      const res = await authService.reloadCurrentUser();
+      if (res.ok && res.user && res.user.emailVerified) {
+        startCloudSession(res.user);
+        showToast('Email Verified', 'Welcome to CHRONOVA Cloud Sync!', 'success');
+      } else {
+        showAuthAlert('Email is not verified yet. Please click the verification link in your inbox first.', 'warning');
+      }
+    } finally {
+      setButtonLoading(dom.verifyCheckBtn, false, 'Checking...', "I've Verified — Continue");
+    }
+  });
+
+  dom.verifyResendBtn.addEventListener('click', async () => {
+    if (!authService) return;
+    setButtonLoading(dom.verifyResendBtn, true, 'Sending...', 'Resend Verification Email');
+    try {
+      const res = await authService.resendVerificationEmail();
+      if (res.ok) {
+        showAuthAlert('Verification email resent! Please check your inbox and spam folder.', 'success');
+      } else {
+        showAuthAlert(res.error, 'error');
+      }
+    } finally {
+      setButtonLoading(dom.verifyResendBtn, false, 'Sending...', 'Resend Verification Email');
+    }
+  });
+
+  dom.verifyLogoutBtn.addEventListener('click', () => void handleLogout());
+
+  dom.bannerResendVerifyBtn.addEventListener('click', async () => {
+    if (!authService) return;
+    const res = await authService.resendVerificationEmail();
+    if (res.ok) {
+      showToast('Verification Email Sent', 'Check your inbox to verify your email.', 'success');
+    } else {
+      showToast('Verification Error', res.error, 'danger');
+    }
+  });
+
+  // Local preview mode fallback button (only visible when Firebase placeholders exist)
+  dom.localPreviewBtn.addEventListener('click', enterLocalPreviewMode);
+
+  // Account menu dropdown
+  dom.accountMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opening = dom.accountDropdown.hidden;
+    dom.accountDropdown.hidden = !opening;
+    dom.accountMenuBtn.setAttribute('aria-expanded', String(opening));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!dom.accountDropdown.hidden && !e.target.closest('.account-menu-wrap')) {
+      closeAccountDropdown();
+    }
+  });
+
+  dom.accountSettingsBtn.addEventListener('click', () => switchView('settings'));
+  dom.accountMigrateBtn.addEventListener('click', () => {
+    closeAccountDropdown();
+    if (state.user) checkAndPromptMigration(state.user.uid, state.events, true);
+  });
+  dom.settingsMigrateBtn.addEventListener('click', () => {
+    if (state.user) checkAndPromptMigration(state.user.uid, state.events, true);
+  });
+
+  dom.accountLogoutBtn.addEventListener('click', () => void handleLogout());
+  dom.sidebarLogoutBtn.addEventListener('click', () => void handleLogout());
+  dom.settingsLogoutBtn.addEventListener('click', () => void handleLogout());
+
+  dom.migrationConfirmBtn.addEventListener('click', () => void handleMigrationConfirm());
+
+  // Online / Offline & Visibility cleanup triggers
+  window.addEventListener('online', () => {
+    state.isOnline = true;
+    if (state.mode === 'cloud' && state.user) {
+      setSyncState('syncing');
+      void runExpiredCleanupCheck(state.user.uid, state.events);
+      showToast('Back Online', 'Cloud synchronization and pending cleanups resumed.', 'success');
+    }
+  });
+
+  window.addEventListener('offline', () => {
+    state.isOnline = false;
+    if (state.mode === 'cloud') {
+      setSyncState('offline');
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.mode === 'cloud' && state.user) {
+      void runExpiredCleanupCheck(state.user.uid, state.events);
+    }
+  });
+
+  // Workspace Navigation
   dom.navItems.forEach((item) => {
     item.addEventListener('click', (e) => {
       e.preventDefault();
@@ -829,21 +1542,16 @@ function bindEvents() {
     });
   });
 
-  // Mobile sidebar
   dom.mobileMenuBtn.addEventListener('click', () => {
-    if (dom.sidebar.classList.contains('is-open')) {
-      closeMobileSidebar();
-    } else {
-      openMobileSidebar();
-    }
+    if (dom.sidebar.classList.contains('is-open')) closeMobileSidebar();
+    else openMobileSidebar();
   });
   dom.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
 
-  // Create buttons
   dom.topbarCreateBtn.addEventListener('click', openCreateModal);
   dom.heroCreateBtn.addEventListener('click', openCreateModal);
 
-  // Search, status toggle, category filter, sort
+  // Filters & Search
   dom.searchInput.addEventListener('input', (e) => {
     state.searchQuery = e.target.value;
     renderDashboard();
@@ -867,16 +1575,10 @@ function bindEvents() {
     renderDashboard();
   });
 
-  // Delegated click & keyboard handlers for Spotlight and Events Grid
+  // Delegated card click & keyboard handlers
   const handleCardAreaClick = (e) => {
-    const emptyCreateBtn = e.target.closest('[data-empty-create]');
-    if (emptyCreateBtn) {
-      openCreateModal();
-      return;
-    }
-
-    const resetBtn = e.target.closest('[data-reset-filters]');
-    if (resetBtn) {
+    if (e.target.closest('[data-empty-create]')) return openCreateModal();
+    if (e.target.closest('[data-reset-filters]')) {
       state.searchQuery = '';
       state.categoryFilter = 'all';
       state.statusFilter = 'all';
@@ -920,14 +1622,10 @@ function bindEvents() {
   dom.spotlightContainer.addEventListener('click', handleCardAreaClick);
   dom.spotlightContainer.addEventListener('keydown', handleCardAreaKeydown);
 
-  // Form events
-  dom.form.addEventListener('submit', handleFormSubmit);
-  dom.fieldDateTrigger.addEventListener('click', () => {
-    datePicker.open(dom.fieldDate.value);
-  });
-  dom.fieldTimeTrigger.addEventListener('click', () => {
-    clockPicker.open(dom.fieldTime.value);
-  });
+  // Create/Edit form
+  dom.form.addEventListener('submit', (e) => void handleFormSubmit(e));
+  dom.fieldDateTrigger.addEventListener('click', () => datePicker.open(dom.fieldDate.value));
+  dom.fieldTimeTrigger.addEventListener('click', () => clockPicker.open(dom.fieldTime.value));
   dom.fieldTitle.addEventListener('input', () => {
     dom.titleCharCount.textContent = `${dom.fieldTitle.value.length}/80`;
   });
@@ -939,7 +1637,7 @@ function bindEvents() {
     dom.imagePreviewWrapper.hidden = true;
   });
 
-  // Details modal action buttons
+  // Details & Confirm modals
   dom.detailsEditBtn.addEventListener('click', () => {
     const id = state.detailsEventId;
     if (!id) return;
@@ -953,46 +1651,35 @@ function bindEvents() {
     requestDeleteEvent(id);
   });
 
-  // Confirm modal action
   dom.confirmActionBtn.addEventListener('click', () => {
     if (typeof state.confirmAction === 'function') {
-      state.confirmAction();
+      void state.confirmAction();
     }
   });
 
-  // Close modal buttons & overlay clicks
   document.querySelectorAll('[data-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
   });
 
-  [dom.formModal, dom.detailsModal, dom.confirmModal].forEach((overlay) => {
+  [dom.formModal, dom.detailsModal, dom.confirmModal, dom.migrationModal].forEach((overlay) => {
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
-        closeModal(overlay.id);
-      }
+      if (e.target === overlay) closeModal(overlay.id);
     });
   });
 
-  // Global Escape key handler
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      if (!dom.datePickerModal.hidden) {
-        datePicker.close();
-      } else if (!dom.clockPickerModal.hidden) {
-        clockPicker.close();
-      } else if (!dom.confirmModal.hidden) {
-        closeModal('confirm-modal');
-      } else if (!dom.formModal.hidden) {
-        closeModal('event-form-modal');
-      } else if (!dom.detailsModal.hidden) {
-        closeModal('event-details-modal');
-      } else if (dom.sidebar.classList.contains('is-open')) {
-        closeMobileSidebar();
-      }
-    }
+    if (e.key !== 'Escape') return;
+    if (!dom.datePickerModal.hidden) datePicker.close();
+    else if (!dom.clockPickerModal.hidden) clockPicker.close();
+    else if (!dom.confirmModal.hidden) closeModal('confirm-modal');
+    else if (!dom.migrationModal.hidden) closeModal('migration-modal');
+    else if (!dom.formModal.hidden) closeModal('event-form-modal');
+    else if (!dom.detailsModal.hidden) closeModal('event-details-modal');
+    else if (!dom.accountDropdown.hidden) closeAccountDropdown();
+    else if (dom.sidebar.classList.contains('is-open')) closeMobileSidebar();
   });
 
-  // Settings controls
+  // Settings
   dom.clockFormatButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const fmt = btn.dataset.clockFormat;
@@ -1022,12 +1709,57 @@ function bindEvents() {
 
 /* ---------- Bootstrap ---------- */
 
-function init() {
-  state.events = loadEvents();
+async function init() {
   applySettingsToDom();
   bindEvents();
-  renderAll();
   startLiveEngine();
+
+  const fb = await initFirebase();
+  state.firebaseConfigured = Boolean(fb.configured);
+
+  if (!fb.ready) {
+    dom.firebaseSetupNotice.hidden = false;
+    dom.localPreviewBtn.hidden = false;
+    if (fb.configured && fb.error) {
+      showAuthAlert(`Unable to connect to Firebase: ${fb.error}`, 'error');
+    }
+    showAuthView('login');
+    return;
+  }
+
+  dom.firebaseSetupNotice.hidden = true;
+  dom.localPreviewBtn.hidden = true;
+
+  authService = new AuthService({ auth: fb.auth, authSdk: fb.authSdk });
+  firestoreService = new FirestoreCountdownService({ db: fb.db, firestoreSdk: fb.firestoreSdk });
+  cleanupService = new ExpiredCleanupService({
+    deleteDocFn: (uid, id) => firestoreService.deleteCountdown(uid, id),
+  });
+
+  authUnsubscribe = authService.onAuthChange((user) => {
+    if (!user) {
+      stopCloudSession();
+      state.user = null;
+      showAuthView('login');
+      return;
+    }
+
+    state.user = user;
+
+    if (REQUIRE_EMAIL_VERIFICATION && !user.emailVerified) {
+      stopCloudSession();
+      dom.verifyEmailAddress.textContent = user.email || '';
+      showAuthView('verify');
+      return;
+    }
+
+    startCloudSession(user);
+  });
+
+  window.addEventListener('beforeunload', () => {
+    if (typeof authUnsubscribe === 'function') authUnsubscribe();
+    stopCloudSession();
+  });
 }
 
-init();
+void init();

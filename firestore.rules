@@ -1,0 +1,73 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: Require an authenticated Firebase user matching the path {userId}
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Helper: Validate optional image URL (either null or valid http(s) URL <= 500 chars)
+    function isValidImageUrl(url) {
+      return url == null ||
+        (url is string &&
+          url.size() <= 500 &&
+          url.matches('^https?://.+'));
+    }
+
+    // Helper: Strictly validate the 7 allowed countdown fields, types, and sizes
+    function isValidCountdownData(data) {
+      return data.keys().hasAll([
+          'title',
+          'description',
+          'targetDateTime',
+          'category',
+          'imageUrl',
+          'createdAt',
+          'status'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'description',
+          'targetDateTime',
+          'category',
+          'imageUrl',
+          'createdAt',
+          'status'
+        ]) &&
+        data.title is string &&
+        data.title.size() >= 2 &&
+        data.title.size() <= 80 &&
+        data.description is string &&
+        data.description.size() >= 1 &&
+        data.description.size() <= 400 &&
+        data.targetDateTime is timestamp &&
+        data.category is string &&
+        data.category.size() >= 1 &&
+        data.category.size() <= 40 &&
+        isValidImageUrl(data.imageUrl) &&
+        data.createdAt is timestamp &&
+        data.status in ['active', 'completed'];
+    }
+
+    // User-scoped countdown collection: users/{uid}/countdowns/{countdownId}
+    match /users/{userId}/countdowns/{countdownId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidCountdownData(request.resource.data);
+
+      allow update: if isOwner(userId) &&
+        isValidCountdownData(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if isOwner(userId);
+    }
+
+    // Deny all other paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
