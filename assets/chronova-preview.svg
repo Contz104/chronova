@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A0B2E"/>
+      <stop offset="45%" stop-color="#0E0A17"/>
+      <stop offset="100%" stop-color="#0B0B0B"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="0.28" cy="0.1" r="0.6">
+      <stop offset="0%" stop-color="#30105E" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#0B0B0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#30105E"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="640" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="640" rx="24" fill="url(#orb)"/>
+  <!-- Sidebar -->
+  <rect x="0" y="0" width="240" height="640" rx="24" fill="#100A1D" fill-opacity="0.85"/>
+  <line x1="240" y1="0" x2="240" y2="640" stroke="#8B5CF6" stroke-opacity="0.22"/>
+  <rect x="28" y="34" width="34" height="34" rx="10" fill="url(#accent)"/>
+  <text x="74" y="54" fill="#E6E6E6" font-family="Space Grotesk, sans-serif" font-size="16" font-weight="700" letter-spacing="4">CHRONOVA</text>
+  <text x="74" y="68" fill="#8A83A1" font-family="Inter, sans-serif" font-size="9">Every Second Leads Somewhere.</text>
+  <rect x="22" y="106" width="196" height="40" rx="12" fill="#30105E" fill-opacity="0.65" stroke="#8B5CF6" stroke-opacity="0.35"/>
+  <text x="44" y="131" fill="#E6E6E6" font-family="Inter, sans-serif" font-size="13" font-weight="600">Dashboard</text>
+  <text x="44" y="175" fill="#A6A0B8" font-family="Inter, sans-serif" font-size="13">Upcoming</text>
+  <text x="44" y="216" fill="#A6A0B8" font-family="Inter, sans-serif" font-size="13">Completed</text>
+  <text x="44" y="257" fill="#A6A0B8" font-family="Inter, sans-serif" font-size="13">Settings</text>
+  <text x="28" y="606" fill="#766F8A" font-family="Inter, sans-serif" font-size="11">Starless Studio · CONTZ104</text>
+
+  <!-- Hero Banner -->
+  <rect x="276" y="36" width="888" height="148" rx="20" fill="#1A0B2E" fill-opacity="0.72" stroke="#8B5CF6" stroke-opacity="0.32"/>
+  <text x="310" y="74" fill="#C4B5FD" font-family="Inter, sans-serif" font-size="11" font-weight="600" letter-spacing="2">CHRONOVA · STARLESS STUDIO</text>
+  <text x="310" y="116" fill="#E6E6E6" font-family="Space Grotesk, sans-serif" font-size="34" font-weight="700">Every Second Leads Somewhere.</text>
+  <text x="310" y="148" fill="#A6A0B8" font-family="Inter, sans-serif" font-size="14">Real-time personal countdown dashboard built with HTML5, CSS3 &amp; Vanilla JS.</text>
+  <rect x="936" y="90" width="196" height="44" rx="12" fill="url(#accent)"/>
+  <text x="958" y="117" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="13" font-weight="600">+ Create Countdown</text>
+
+  <!-- Spotlight Timer -->
+  <rect x="276" y="210" width="888" height="190" rx="20" fill="#171717" fill-opacity="0.82" stroke="#8B5CF6" stroke-opacity="0.3"/>
+  <text x="310" y="252" fill="#8B5CF6" font-family="Inter, sans-serif" font-size="11" font-weight="700" letter-spacing="2">NEXT UPCOMING MILESTONE</text>
+  <text x="310" y="290" fill="#E6E6E6" font-family="Space Grotesk, sans-serif" font-size="26" font-weight="700">My Birthday 2027</text>
+  <text x="310" y="320" fill="#A6A0B8" font-family="Inter, sans-serif" font-size="13">2 Feb 2027 · 08:00 PM</text>
+
+  <!-- 4 Countdown Blocks -->
+  <g font-family="JetBrains Mono, monospace" text-anchor="middle">
+    <rect x="652" y="246" width="110" height="118" rx="14" fill="#0B0B0B" stroke="#E6E6E6" stroke-opacity="0.1"/>
+    <text x="707" y="310" fill="#E6E6E6" font-size="38" font-weight="700">41</text>
+    <text x="707" y="340" fill="#766F8A" font-family="Inter, sans-serif" font-size="10" letter-spacing="2">DAYS</text>
+
+    <rect x="776" y="246" width="110" height="118" rx="14" fill="#0B0B0B" stroke="#E6E6E6" stroke-opacity="0.1"/>
+    <text x="831" y="310" fill="#E6E6E6" font-size="38" font-weight="700">08</text>
+    <text x="831" y="340" fill="#766F8A" font-family="Inter, sans-serif" font-size="10" letter-spacing="2">HOURS</text>
+
+    <rect x="900" y="246" width="110" height="118" rx="14" fill="#0B0B0B" stroke="#E6E6E6" stroke-opacity="0.1"/>
+    <text x="955" y="310" fill="#E6E6E6" font-size="38" font-weight="700">19</text>
+    <text x="955" y="340" fill="#766F8A" font-family="Inter, sans-serif" font-size="10" letter-spacing="2">MINUTES</text>
+
+    <rect x="1024" y="246" width="110" height="118" rx="14" fill="#30105E" fill-opacity="0.45" stroke="#8B5CF6" stroke-opacity="0.65"/>
+    <text x="1079" y="310" fill="#8B5CF6" font-size="38" font-weight="700">42</text>
+    <text x="1079" y="340" fill="#DDD6FE" font-family="Inter, sans-serif" font-size="10" letter-spacing="2">SECONDS</text>
+  </g>
+
+  <!-- 3 Event Cards Row -->
+  <rect x="276" y="424" width="282" height="180" rx="18" fill="#171717" fill-opacity="0.78" stroke="#E6E6E6" stroke-opacity="0.09"/>
+  <rect x="276" y="424" width="282" height="4" rx="2" fill="url(#accent)"/>
+  <text x="298" y="462" fill="#C4B5FD" font-family="Inter, sans-serif" font-size="10" font-weight="600">PERSONAL · ACTIVE</text>
+  <text x="298" y="492" fill="#E6E6E6" font-family="Space Grotesk, sans-serif" font-size="18" font-weight="700">My Birthday 2027</text>
+  <text x="298" y="552" fill="#8B5CF6" font-family="JetBrains Mono, monospace" font-size="20" font-weight="700">41d : 08h : 19m : 42s</text>
+
+  <rect x="579" y="424" width="282" height="180" rx="18" fill="#171717" fill-opacity="0.78" stroke="#E6E6E6" stroke-opacity="0.09"/>
+  <rect x="579" y="424" width="282" height="4" rx="2" fill="url(#accent)"/>
+  <text x="601" y="462" fill="#C4B5FD" font-family="Inter, sans-serif" font-size="10" font-weight="600">LAUNCH · ACTIVE</text>
+  <text x="601" y="492" fill="#E6E6E6" font-family="Space Grotesk, sans-serif" font-size="18" font-weight="700">Starless Studio Release</text>
+  <text x="601" y="552" fill="#8B5CF6" font-family="JetBrains Mono, monospace" font-size="20" font-weight="700">12d : 04h : 55m : 11s</text>
+
+  <rect x="882" y="424" width="282" height="180" rx="18" fill="#171717" fill-opacity="0.78" stroke="#10B981" stroke-opacity="0.35"/>
+  <rect x="882" y="424" width="282" height="4" rx="2" fill="#10B981"/>
+  <text x="904" y="462" fill="#6EE7B7" font-family="Inter, sans-serif" font-size="10" font-weight="600">MILESTONE · COMPLETED</text>
+  <text x="904" y="492" fill="#E6E6E6" font-family="Space Grotesk, sans-serif" font-size="18" font-weight="700">Project Kickoff</text>
+  <rect x="904" y="524" width="238" height="42" rx="10" fill="#10B981" fill-opacity="0.14" stroke="#10B981" stroke-opacity="0.4"/>
+  <text x="1023" y="550" text-anchor="middle" fill="#A7F3D0" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700" letter-spacing="2">EVENT COMPLETED</text>
+</svg>

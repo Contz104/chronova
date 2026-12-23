@@ -1,125 +1,136 @@
 # CHRONOVA
 
-> **Every Second Brings You Closer.**
+### Live Countdown Experience Platform
 
-Chronova is a modern, responsive, and interactive live countdown timer web application crafted with a **Mystic Dark Fantasy** aesthetic. Create, customize, pin, and manage multiple real-time event countdowns with automatic browser persistence.
+> **"Every Second Leads Somewhere."**
+
+**Developer:** [CONTZ104](https://github.com/Contz104)  
+**Studio:** Starless Studio  
+**Live Website:** https://contz104.github.io/chronova/
+
+---
+
+## Overview
+
+**CHRONOVA** is a modern, responsive, dark-futuristic personal countdown platform built with **HTML5, CSS3, and Vanilla JavaScript** — zero frameworks, zero paid APIs, and 100% compatible with GitHub Pages.
+
+Create countdown events with a title, description (*What Will Happen?*), target date, target time, category, and optional cover image URL. CHRONOVA always calculates remaining time dynamically from the real current local date and time, handling leap years, varying month lengths, and multiple simultaneous countdowns smoothly every second.
+
+---
+
+## Screenshots
+
+![CHRONOVA Dashboard Preview](./assets/chronova-preview.svg)
+
+| View | Highlights |
+| --- | --- |
+| **Main Dashboard** | Live system clock, stats summary (`Total`, `Active`, `Next Upcoming`, `Completed`), nearest upcoming spotlight, search & filters, and glassmorphic countdown cards. |
+| **Create / Edit Modal** | Validated form with Event Title, What Will Happen?, Target Date, Target Time, Category, and optional Image URL with live preview. |
+| **Event Details Modal** | Full description, target date & time, local timezone, creation date, live `DAYS \| HOURS \| MINUTES \| SECONDS` countdown, status badge, and quick Edit/Delete actions. |
+| **Settings** | 12-hour / 24-hour clock format switch, dark theme presets (`Obsidian Mystic`, `Astral Indigo`, `Eclipse Charcoal`), Ambient Glow toggle, Clear All Data confirmation, and developer credits. |
 
 ---
 
 ## Features
 
-- **Mystic Dark Fantasy Aesthetic** — Obsidian Black (`#0B0B0B`), Deep Purple (`#190B2E`), Mystic Purple (`#30105E`), Soft White (`#F5F3FA`), and Neon Purple (`#8B5CF6`) palette with subtle glassmorphism, radial cosmic glows, and smooth animations.
-- **Create & Customize Countdowns** — Add an event title, description, target date, target time, optional cover image (auto-optimized for fast loading and storage), and custom accent theme color (8 curated presets + full custom color picker), accompanied by a live real-time preview.
-- **Real-Time Live Countdown Engine** — Automatically calculates **Days, Hours, Minutes, and Seconds** from the current local time with a synchronized 1-second tick, subtle digit-change animations, Neon Purple / custom accent highlights on seconds, and an attractive **"Event Has Started!"** state once a target time passes.
-- **Multiple Countdowns & Dedicated Details View** — Manage unlimited countdowns with search, status filtering (`All`, `Upcoming`, `Started`), sorting (`Soonest`, `Newest`), featured homepage spotlight pinning, inline edit, delete confirmation dialogs, and a dedicated full-screen Event Details view.
-- **Automatic LocalStorage Persistence** — Every event and featured spotlight preference is saved automatically in `localStorage` and restored across page refreshes.
-- **Polished UX & Full Responsiveness** — Form validation, toast notifications, friendly empty states with a one-click sample event generator, branded loading intro, and responsive desktop, tablet, and mobile navigation.
+- **Real-Time Live Countdown Engine**
+  - Displays `DAYS | HOURS | MINUTES | SECONDS` updating every second without page refresh.
+  - Strictly uses the real current timestamp (`Date.now()`) and local `Date` objects — accurately handling month lengths, leap years, and local timezones.
+  - Prevents negative values; when target time is reached, stops the timer, marks the event **COMPLETED**, plays a subtle completion highlight, and displays **EVENT COMPLETED**.
+- **Dashboard & Event Management**
+  - Create, edit, view full details, and delete multiple countdowns simultaneously.
+  - Live current date & time displayed in both the top bar and sidebar.
+  - Confirmation dialogs before deleting individual events or clearing all storage data.
+- **Search, Filter & Sort**
+  - Instant search across titles, descriptions, and categories.
+  - Toggle between **All**, **Active**, and **Completed** events.
+  - Filter by category and sort by **Nearest Target Date**, **Recently Created**, or **Title (A–Z)**.
+- **Settings & Personalization**
+  - Switch between **12-hour** and **24-hour** clock display.
+  - Choose between 3 dark-futuristic theme variants and toggle ambient glow.
+  - Clear all saved countdown data safely with confirmation.
+- **Browser LocalStorage Persistence**
+  - Automatic save and load across page refreshes with safe empty-state and corrupted-data handling.
 
 ---
 
-## Tech Stack
+## Design System
 
-- **Framework:** React 19 + TypeScript
-- **Build Tool:** Vite 8
-- **Styling:** Tailwind CSS v4
-- **Icons:** Lucide React
-- **Persistence:** Browser `localStorage`
+| Token | Colour | Hex |
+| --- | --- | --- |
+| Obsidian Black | Primary Background | `#0B0B0B` |
+| Mystic Purple | Primary Accent | `#30105E` |
+| Dark Charcoal | Secondary Surface | `#171717` |
+| Deep Purple | Glass Surface Accent | `#1A0B2E` |
+| Silver Mist | Primary Text | `#E6E6E6` |
+| Soft Purple Glow | Highlight & Interactive Glow | `#8B5CF6` |
 
 ---
 
-## Project Structure
+## Project Architecture
 
 ```text
-├── public/
-│   └── favicon.svg
-├── src/
-│   ├── components/
-│   │   ├── BackgroundEffects.tsx
-│   │   ├── ConfirmDialog.tsx
-│   │   ├── CountdownTimer.tsx
-│   │   ├── CreateEventForm.tsx
-│   │   ├── EventCard.tsx
-│   │   ├── EventDetails.tsx
-│   │   ├── EventList.tsx
-│   │   ├── FeaturedCountdownSection.tsx
-│   │   ├── Footer.tsx
-│   │   ├── HeroSection.tsx
-│   │   ├── LoadingScreen.tsx
-│   │   ├── Logo.tsx
-│   │   ├── Navbar.tsx
-│   │   └── ToastContainer.tsx
-│   ├── hooks/
-│   │   ├── useCountdown.ts
-│   │   └── useEvents.ts
-│   ├── types/
-│   │   └── countdown.ts
-│   ├── utils/
-│   │   ├── image.ts
-│   │   ├── storage.ts
-│   │   └── time.ts
-│   ├── App.tsx
-│   ├── index.css
-│   └── main.tsx
-├── index.html
-├── package.json
-└── vite.config.ts
+├── .github/
+│   └── workflows/
+│       └── deploy.yml          # Automated GitHub Pages deployment
+├── assets/
+│   ├── chronova-preview.svg    # README preview visual
+│   └── favicon.svg             # CHRONOVA emblem
+├── css/
+│   ├── reset.css               # Base CSS reset & accessibility defaults
+│   ├── variables.css           # Design tokens & theme presets
+│   ├── layout.css              # Dashboard shell, sidebar, topbar & responsive grids
+│   └── components.css          # Cards, timer blocks, modals, forms, settings & toasts
+├── js/
+│   ├── config.js               # App metadata, categories, default settings & storage keys
+│   ├── timeEngine.js           # Real-time Date engine, leap-year validation & 12h/24h formatters
+│   ├── storage.js              # LocalStorage CRUD & settings persistence
+│   ├── ui.js                   # Reusable DOM templates, XSS escaping & toast helper
+│   └── app.js                  # Application controller, live ticker, filters & modals
+├── .nojekyll                   # Clean static serving on GitHub Pages
+├── index.html                  # Semantic HTML5 markup & SEO metadata
+└── README.md
 ```
 
 ---
 
-## Getting Started
+## Running Locally
 
-### Prerequisites
-
-- **Node.js** 20+ and **npm** installed on your machine.
-
-### Installation
+Because CHRONOVA uses native ES modules (`<script type="module">`), serve the folder using any lightweight static server:
 
 ```bash
-# Install dependencies
-npm install
+# Clone the repository
+git clone https://github.com/Contz104/chronova.git
+cd chronova
+
+# Option 1: Using Node (npx serve)
+npx serve .
+
+# Option 2: Using Python 3
+python -m http.server 8000
+
+# Option 3: VS Code Live Server extension
+# Right-click index.html -> "Open with Live Server"
 ```
 
-### Run in Development Mode
-
-```bash
-npm run dev
-```
-
-Open the local URL printed in the terminal (default: `http://localhost:5173`).
-
-### Build for Production
-
-```bash
-npm run build
-```
-
-Preview the production build locally:
-
-```bash
-npm run preview
-```
-
-### Lint Code
-
-```bash
-npm run lint
-```
+Then open the local URL in your browser (e.g., `http://localhost:8000`).
 
 ---
 
-## Pushing to GitHub
+## GitHub Pages Deployment
 
-To connect your local repository to GitHub (e.g., under `https://github.com/Contz104`):
+CHRONOVA is configured for automatic deployment via `.github/workflows/deploy.yml`:
 
-```bash
-git remote add origin <YOUR_GITHUB_REPOSITORY_URL>
-git branch -M main
-git push -u origin main
-```
+1. Push the repository to GitHub (`main` branch).
+2. Open **Repository Settings → Pages**.
+3. Under **Build and deployment → Source**, select **GitHub Actions**.
+4. Every push to `main` automatically deploys the static site to:
+   `https://<your-username>.github.io/chronova/`
 
 ---
 
-## License
+## Credits
 
-&copy; CHRONOVA. All rights reserved.
+- **Developer:** CONTZ104 ([github.com/Contz104](https://github.com/Contz104))
+- **Studio:** Starless Studio
+- **Project:** CHRONOVA — *Every Second Leads Somewhere.*

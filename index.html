@@ -1,24 +1,550 @@
-<!doctype html>
-<html lang="en" class="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="Chronova is a modern live countdown platform designed to help users track important upcoming events and memorable moments."
-    />
-    <meta name="theme-color" content="#0B0B0B" />
-    <title>Chronova – Every Second Brings You Closer.</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body class="bg-[#0B0B0B] text-[#F5F3FA] antialiased selection:bg-[#8B5CF6]/40 selection:text-[#F5F3FA]">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian" data-glow="on">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CHRONOVA — Live Countdown Experience Platform by CONTZ104 (Starless Studio). Track upcoming milestones with real-time precision. Every Second Leads Somewhere." />
+  <meta name="keywords" content="CHRONOVA, live countdown timer, event countdown, Starless Studio, CONTZ104" />
+  <meta name="author" content="CONTZ104 — Starless Studio" />
+  <meta name="theme-color" content="#0B0B0B" />
+  <meta property="og:title" content="CHRONOVA — Every Second Leads Somewhere." />
+  <meta property="og:description" content="Personal live countdown experience platform with real-time precision, dark futuristic dashboard, and local browser persistence." />
+  <meta property="og:type" content="website" />
+  <title>CHRONOVA — Every Second Leads Somewhere.</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/reset.css" />
+  <link rel="stylesheet" href="./css/variables.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+</head>
+<body>
+  <!-- Ambient Background -->
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-orb ambient-orb--primary"></div>
+    <div class="ambient-orb ambient-orb--secondary"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-top">
+        <a href="#dashboard" class="brand-link" data-nav="dashboard" aria-label="CHRONOVA Dashboard">
+          <img src="./assets/favicon.svg" alt="" class="brand-mark" width="38" height="38" />
+          <div class="brand-text">
+            <span class="brand-name">CHRONOVA</span>
+            <span class="brand-tagline">Every Second Leads Somewhere.</span>
+          </div>
+        </a>
+
+        <nav class="sidebar-nav" aria-label="Workspace Sections">
+          <button type="button" class="nav-item is-active" data-nav="dashboard">
+            <span class="nav-item-left">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              </svg>
+              Dashboard
+            </span>
+            <span class="nav-badge" id="nav-count-total">0</span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="upcoming">
+            <span class="nav-item-left">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15.5 14"></polyline>
+              </svg>
+              Upcoming
+            </span>
+            <span class="nav-badge" id="nav-count-active">0</span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="completed">
+            <span class="nav-item-left">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+              Completed
+            </span>
+            <span class="nav-badge" id="nav-count-completed">0</span>
+          </button>
+
+          <button type="button" class="nav-item" data-nav="settings">
+            <span class="nav-item-left">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+              Settings
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-clock-card" aria-live="off">
+          <div class="sidebar-clock-label">Local System Time</div>
+          <div id="sidebar-live-time" class="sidebar-clock-time">--:--:--</div>
+          <div id="sidebar-live-date" class="sidebar-clock-date">Loading date...</div>
+        </div>
+
+        <div class="studio-credit">
+          <span>Starless Studio</span>
+          <a href="https://github.com/Contz104" target="_blank" rel="noopener noreferrer">CONTZ104</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
+
+          <div class="topbar-live-clock" title="Real-time local date and time">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="topbar-live-date" class="topbar-live-date">Loading...</span>
+            <span aria-hidden="true">·</span>
+            <span id="topbar-live-time" class="topbar-live-time">--:--:--</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" id="topbar-create-btn" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span class="btn-text-desktop">Create New Countdown</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- DASHBOARD VIEW (also powers Upcoming / Completed quick filters) -->
+        <section id="view-dashboard" class="view-section" aria-label="Countdown Dashboard">
+          <!-- Welcome Banner -->
+          <div class="welcome-banner">
+            <div>
+              <div class="welcome-eyebrow">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span>CHRONOVA · Starless Studio</span>
+              </div>
+              <h1 class="welcome-title">
+                Every Second <span>Leads Somewhere.</span>
+              </h1>
+              <p id="welcome-subtitle" class="welcome-subtitle">
+                Track upcoming milestones, personal moments, and future launches in real time using your live local clock.
+              </p>
+            </div>
+
+            <div class="welcome-actions">
+              <button type="button" id="hero-create-btn" class="btn btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Create New Countdown
+              </button>
+            </div>
+          </div>
+
+          <!-- Stats Overview -->
+          <div class="stats-grid" aria-label="Countdown Statistics">
+            <article class="stat-card">
+              <div class="stat-header">
+                <span>Total Countdowns</span>
+                <span class="stat-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </span>
+              </div>
+              <div id="stat-total" class="stat-value">0</div>
+              <div class="stat-caption">Saved in browser storage</div>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-header">
+                <span>Active Countdowns</span>
+                <span class="stat-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15 15"></polyline>
+                  </svg>
+                </span>
+              </div>
+              <div id="stat-active" class="stat-value">0</div>
+              <div class="stat-caption">Ticking live every second</div>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-header">
+                <span>Next Upcoming</span>
+                <span class="stat-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                  </svg>
+                </span>
+              </div>
+              <div id="stat-upcoming" class="stat-value">0</div>
+              <div id="stat-nearest-label" class="stat-caption">No upcoming milestone yet</div>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-header">
+                <span>Completed Events</span>
+                <span class="stat-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                  </svg>
+                </span>
+              </div>
+              <div id="stat-completed" class="stat-value">0</div>
+              <div class="stat-caption">Milestones reached</div>
+            </article>
+          </div>
+
+          <!-- Nearest Upcoming Spotlight -->
+          <div id="spotlight-container" hidden></div>
+
+          <!-- Controls Bar: Search, Category, Active/Completed Toggle, Sort -->
+          <div class="controls-bar" role="region" aria-label="Search and filter countdowns">
+            <div class="search-box">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="search"
+                id="search-input"
+                class="input-field"
+                placeholder="Search title, description, or category..."
+                aria-label="Search countdowns"
+              />
+            </div>
+
+            <div class="controls-right">
+              <div class="segmented-control" role="group" aria-label="Filter by event status">
+                <button type="button" class="segmented-btn is-active" data-status-filter="all">All</button>
+                <button type="button" class="segmented-btn" data-status-filter="active">Active</button>
+                <button type="button" class="segmented-btn" data-status-filter="completed">Completed</button>
+              </div>
+
+              <select id="category-filter" class="select-field" aria-label="Filter by category">
+                <option value="all">All Categories</option>
+              </select>
+
+              <select id="sort-select" class="select-field" aria-label="Sort countdowns">
+                <option value="nearest">Nearest Target Date</option>
+                <option value="newest">Recently Created</option>
+                <option value="title">Title (A–Z)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Section Header & Events Grid -->
+          <div class="section-header">
+            <div>
+              <h2 id="events-section-title" class="section-title">All Countdowns</h2>
+              <p id="events-section-subtitle" class="section-subtitle">Click any countdown card to open full event details.</p>
+            </div>
+          </div>
+
+          <div id="events-container" class="events-grid" aria-live="polite"></div>
+        </section>
+
+        <!-- SETTINGS VIEW -->
+        <section id="view-settings" class="view-section" aria-label="Settings" hidden>
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Settings &amp; Preferences</h1>
+              <p class="section-subtitle">Customize your clock display, dark futuristic theme, and local data.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <!-- Display & Clock -->
+            <div class="settings-card">
+              <h2 class="settings-card-title">Time &amp; Display</h2>
+
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Clock Format</div>
+                  <div class="settings-row-desc">Switch between 12-hour (AM/PM) and 24-hour time across CHRONOVA.</div>
+                </div>
+                <div class="segmented-control" role="group" aria-label="Clock format">
+                  <button type="button" class="segmented-btn" data-clock-format="12h">12h</button>
+                  <button type="button" class="segmented-btn" data-clock-format="24h">24h</button>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Ambient Purple Glow</div>
+                  <div class="settings-row-desc">Enable or disable subtle cosmic background glow and card aura effects.</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="setting-glow-toggle" checked />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Theme Preferences -->
+            <div class="settings-card">
+              <h2 class="settings-card-title">Theme Preferences</h2>
+              <p class="settings-row-desc">Choose your preferred dark futuristic surface tone.</p>
+
+              <div class="theme-options" role="radiogroup" aria-label="Theme preset">
+                <button type="button" class="theme-option is-active" data-theme-choice="obsidian">
+                  <div class="theme-swatch-row">
+                    <span class="theme-swatch" style="background:#0B0B0B"></span>
+                    <span class="theme-swatch" style="background:#30105E"></span>
+                    <span class="theme-swatch" style="background:#8B5CF6"></span>
+                  </div>
+                  <span class="theme-option-name">Obsidian Mystic</span>
+                </button>
+
+                <button type="button" class="theme-option" data-theme-choice="astral">
+                  <div class="theme-swatch-row">
+                    <span class="theme-swatch" style="background:#0B0B0B"></span>
+                    <span class="theme-swatch" style="background:#25145B"></span>
+                    <span class="theme-swatch" style="background:#7C6FF6"></span>
+                  </div>
+                  <span class="theme-option-name">Astral Indigo</span>
+                </button>
+
+                <button type="button" class="theme-option" data-theme-choice="eclipse">
+                  <div class="theme-swatch-row">
+                    <span class="theme-swatch" style="background:#171717"></span>
+                    <span class="theme-swatch" style="background:#261447"></span>
+                    <span class="theme-swatch" style="background:#A78BFA"></span>
+                  </div>
+                  <span class="theme-option-name">Eclipse Charcoal</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Data Management -->
+            <div class="settings-card">
+              <h2 class="settings-card-title">Data Storage</h2>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Clear All Countdown Data</div>
+                  <div class="settings-row-desc">Permanently remove every saved countdown from browser LocalStorage.</div>
+                </div>
+                <button type="button" id="clear-all-btn" class="btn btn-danger btn-sm">
+                  Clear All Data
+                </button>
+              </div>
+              <p class="form-hint" id="storage-summary-text">
+                All countdowns are stored locally on this device — no cloud account or paid backend required.
+              </p>
+            </div>
+
+            <!-- About & Credits -->
+            <div class="settings-card">
+              <h2 class="settings-card-title">About CHRONOVA</h2>
+              <p class="settings-row-desc">
+                CHRONOVA is a personal live countdown experience platform crafted for tracking future moments with real-time precision and calm futuristic clarity.
+              </p>
+              <div class="credit-list">
+                <div class="credit-row">
+                  <span class="credit-key">Tagline</span>
+                  <span class="credit-val">Every Second Leads Somewhere.</span>
+                </div>
+                <div class="credit-row">
+                  <span class="credit-key">Developer</span>
+                  <span class="credit-val">CONTZ104</span>
+                </div>
+                <div class="credit-row">
+                  <span class="credit-key">Studio</span>
+                  <span class="credit-val">Starless Studio</span>
+                </div>
+                <div class="credit-row">
+                  <span class="credit-key">GitHub</span>
+                  <span class="credit-val">
+                    <a href="https://github.com/Contz104/chronova" target="_blank" rel="noopener noreferrer">github.com/Contz104/chronova</a>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- CREATE / EDIT COUNTDOWN MODAL -->
+  <div id="event-form-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="form-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="form-modal-title" class="modal-title">Create New Countdown</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="event-form-modal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="countdown-form" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="field-event-id" />
+
+          <div class="form-group">
+            <label for="field-title" class="form-label">
+              <span>Event Title <span class="required">*</span></span>
+              <span id="title-char-count" class="form-hint">0/80</span>
+            </label>
+            <input
+              type="text"
+              id="field-title"
+              class="input-field"
+              maxlength="80"
+              placeholder="e.g., My Birthday, Product Launch, Tokyo Trip"
+              required
+            />
+            <span id="error-title" class="form-error" hidden></span>
+          </div>
+
+          <div class="form-group">
+            <label for="field-description" class="form-label">
+              <span>What Will Happen? <span class="required">*</span></span>
+              <span id="desc-char-count" class="form-hint">0/400</span>
+            </label>
+            <textarea
+              id="field-description"
+              class="textarea-field"
+              maxlength="400"
+              placeholder="Describe the milestone or what happens when the countdown reaches zero..."
+              required
+            ></textarea>
+            <span id="error-description" class="form-error" hidden></span>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="field-date" class="form-label">
+                <span>Target Date <span class="required">*</span></span>
+              </label>
+              <input type="date" id="field-date" class="input-field" required />
+              <span id="error-date" class="form-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="field-time" class="form-label">
+                <span>Target Time <span class="required">*</span></span>
+              </label>
+              <input type="time" id="field-time" class="input-field" required />
+              <span id="error-time" class="form-error" hidden></span>
+            </div>
+          </div>
+
+          <p id="form-timezone-note" class="form-hint"></p>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="field-category" class="form-label">
+                <span>Category</span>
+              </label>
+              <select id="field-category" class="select-field" style="width: 100%;"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="field-image" class="form-label">
+                <span>Image URL <span class="form-hint">(Optional)</span></span>
+              </label>
+              <input
+                type="url"
+                id="field-image"
+                class="input-field"
+                placeholder="https://example.com/cover.jpg"
+              />
+              <span id="error-image" class="form-error" hidden></span>
+            </div>
+          </div>
+
+          <div id="image-preview-wrapper" class="image-preview-box" hidden>
+            <img id="image-preview-el" alt="Event image preview" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="event-form-modal">Cancel</button>
+          <button type="submit" id="form-submit-btn" class="btn btn-primary">Save Countdown</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EVENT DETAILS MODAL -->
+  <div id="event-details-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="details-modal-title" hidden>
+    <div class="modal-dialog modal-dialog--details">
+      <div class="modal-header">
+        <h2 id="details-modal-title" class="modal-title">Event Details</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="event-details-modal" aria-label="Close event details">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div id="details-modal-content"></div>
+      <div class="modal-footer">
+        <button type="button" id="details-delete-btn" class="btn btn-danger">Delete</button>
+        <button type="button" id="details-edit-btn" class="btn btn-secondary">Edit Countdown</button>
+        <button type="button" class="btn btn-primary" data-close-modal="event-details-modal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE / CLEAR CONFIRMATION MODAL -->
+  <div id="confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+    <div class="modal-dialog modal-dialog--confirm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title">Confirm Action</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="confirm-modal" aria-label="Close confirmation dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-message" class="settings-row-desc" style="font-size: 0.9rem; line-height: 1.6;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="confirm-modal">Cancel</button>
+        <button type="button" id="confirm-modal-action" class="btn btn-danger-solid">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" role="region" aria-label="Notifications" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
 </html>

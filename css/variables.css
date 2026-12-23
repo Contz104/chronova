@@ -1,0 +1,90 @@
+:root {
+  /* Core CHRONOVA Palette */
+  --color-obsidian: #0B0B0B;
+  --color-mystic-purple: #30105E;
+  --color-charcoal: #171717;
+  --color-deep-purple: #1A0B2E;
+  --color-silver-mist: #E6E6E6;
+  --color-glow: #8B5CF6;
+
+  /* Derived Semantic Tokens */
+  --color-text-primary: #E6E6E6;
+  --color-text-secondary: #A6A0B8;
+  --color-text-muted: #766F8A;
+  --color-accent-soft: rgba(139, 92, 246, 0.16);
+  --color-accent-border: rgba(139, 92, 246, 0.28);
+  --color-surface-border: rgba(230, 230, 230, 0.08);
+  --color-danger: #F43F5E;
+  --color-danger-soft: rgba(244, 63, 94, 0.14);
+  --color-success: #10B981;
+  --color-success-soft: rgba(16, 185, 129, 0.14);
+
+  /* Surfaces & Glassmorphism */
+  --surface-glass: linear-gradient(
+    155deg,
+    rgba(26, 11, 46, 0.68) 0%,
+    rgba(23, 23, 23, 0.82) 100%
+  );
+  --surface-card: linear-gradient(
+    165deg,
+    rgba(26, 11, 46, 0.52) 0%,
+    rgba(17, 15, 24, 0.84) 100%
+  );
+  --surface-elevated: rgba(23, 23, 23, 0.92);
+  --surface-input: rgba(11, 11, 11, 0.78);
+  --gradient-accent: linear-gradient(135deg, var(--color-mystic-purple) 0%, var(--color-glow) 100%);
+  --gradient-hero: radial-gradient(
+    ellipse 85% 90% at 15% 0%,
+    rgba(48, 16, 94, 0.72) 0%,
+    rgba(26, 11, 46, 0.45) 48%,
+    rgba(23, 23, 23, 0.82) 100%
+  );
+
+  /* Glow & Elevation */
+  --shadow-card: 0 18px 42px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(230, 230, 230, 0.06);
+  --shadow-glow: 0 0 36px -10px rgba(139, 92, 246, 0.36);
+  --shadow-modal: 0 32px 72px -16px rgba(0, 0, 0, 0.92);
+  --ambient-opacity: 1;
+
+  /* Typography */
+  --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layout & Spacing */
+  --sidebar-width: 264px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-base: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Theme Preset: Astral Violet (Cooler indigo-violet glow) */
+[data-theme="astral"] {
+  --color-mystic-purple: #25145B;
+  --color-deep-purple: #130F2E;
+  --color-glow: #7C6FF6;
+  --color-accent-soft: rgba(124, 111, 246, 0.16);
+  --color-accent-border: rgba(124, 111, 246, 0.3);
+  --shadow-glow: 0 0 36px -10px rgba(124, 111, 246, 0.38);
+}
+
+/* Theme Preset: Eclipse Charcoal (Minimal stealth dark charcoal + subtle lavender) */
+[data-theme="eclipse"] {
+  --color-mystic-purple: #261447;
+  --color-deep-purple: #14121C;
+  --color-glow: #A78BFA;
+  --color-accent-soft: rgba(167, 139, 250, 0.14);
+  --color-accent-border: rgba(167, 139, 250, 0.24);
+  --surface-glass: linear-gradient(155deg, rgba(23, 23, 23, 0.86) 0%, rgba(11, 11, 11, 0.92) 100%);
+  --surface-card: linear-gradient(165deg, rgba(23, 23, 23, 0.82) 0%, rgba(14, 14, 18, 0.9) 100%);
+  --shadow-glow: 0 0 28px -12px rgba(167, 139, 250, 0.28);
+}
+
+/* Ambient Glow Toggle */
+[data-glow="off"] {
+  --ambient-opacity: 0;
+  --shadow-glow: none;
+}
