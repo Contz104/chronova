@@ -3,15 +3,15 @@ import {
   validateConfirmPassword,
   validateEmail,
   validatePassword,
-} from './authService.js?v=3.0';
-import { ExpiredCleanupService } from './cleanupService.js?v=3.0';
-import { ChronovaClockPicker } from './clockPicker.js?v=3.0';
-import { EVENT_CATEGORIES } from './config.js?v=3.0';
-import { ChronovaDatePicker } from './datePicker.js?v=3.0';
-import { initFirebase } from './firebaseClient.js?v=3.0';
-import { REQUIRE_EMAIL_VERIFICATION } from './firebaseConfig.js?v=3.0';
-import { FirestoreCountdownService } from './firestoreService.js?v=3.0';
-import { analyzeLocalMigration, executeLocalMigration } from './migrationService.js?v=3.0';
+} from './authService.js?v=3.1';
+import { ExpiredCleanupService } from './cleanupService.js?v=3.1';
+import { ChronovaClockPicker } from './clockPicker.js?v=3.1';
+import { EVENT_CATEGORIES } from './config.js?v=3.1';
+import { ChronovaDatePicker } from './datePicker.js?v=3.1';
+import { initFirebase } from './firebaseClient.js?v=3.1';
+import { REQUIRE_EMAIL_VERIFICATION } from './firebaseConfig.js?v=3.1';
+import { FirestoreCountdownService } from './firestoreService.js?v=3.1';
+import { analyzeLocalMigration, executeLocalMigration } from './migrationService.js?v=3.1';
 import {
   clearAllEvents,
   generateId,
@@ -19,7 +19,7 @@ import {
   loadSettings,
   saveEvents,
   saveSettings,
-} from './storage.js?v=3.0';
+} from './storage.js?v=3.1';
 import {
   formatLiveClock,
   formatTargetDate,
@@ -29,7 +29,7 @@ import {
   getLocalTimezone,
   padUnit,
   parseLocalDateTime,
-} from './timeEngine.js?v=3.0';
+} from './timeEngine.js?v=3.1';
 import {
   attachImageErrorFallbacks,
   buildDetailsContentHtml,
@@ -38,7 +38,7 @@ import {
   buildSpotlightHtml,
   isValidHttpUrl,
   showToast,
-} from './ui.js?v=3.0';
+} from './ui.js?v=3.1';
 
 const state = {
   mode: 'loading', // 'loading' | 'cloud' | 'local-preview'

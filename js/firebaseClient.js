@@ -8,7 +8,7 @@ import {
   FIREBASE_CONFIG,
   FIREBASE_SDK_VERSION,
   isFirebaseConfigured,
-} from './firebaseConfig.js?v=3.0';
+} from './firebaseConfig.js?v=3.1';
 
 const CDN_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
 

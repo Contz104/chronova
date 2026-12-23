@@ -20,11 +20,11 @@ export const FIREBASE_SDK_VERSION = '11.6.1';
 export const REQUIRE_EMAIL_VERIFICATION = true;
 
 export const FIREBASE_CONFIG = Object.freeze({
-  apiKey: 'YOUR_FIREBASE_API_KEY',
-  authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-  projectId: 'YOUR_PROJECT_ID',
-  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-  appId: 'YOUR_FIREBASE_APP_ID',
+  apiKey: 'AIzaSyDDvgBaCgRkinqCPlDCdcWZ_sNlDc4LseQ',
+  authDomain: 'chronova-app-fdaaa.firebaseapp.com',
+  projectId: 'chronova-app-fdaaa',
+  messagingSenderId: '478699040183',
+  appId: '1:478699040183:web:41d2a04faab3e403c10c32',
 });
 
 const REQUIRED_KEYS = ['apiKey', 'authDomain', 'projectId', 'messagingSenderId', 'appId'];
