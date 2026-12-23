@@ -1452,3 +1452,192 @@
   background: var(--color-accent-soft);
 }
 
+/* Futuristic Calendar Date Picker Modal */
+.modal-dialog--calendar {
+  max-width: 396px;
+}
+
+.calendar-picker-body {
+  padding: 18px 22px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.calendar-selected-banner {
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(48, 16, 94, 0.52) 0%, rgba(11, 11, 11, 0.85) 100%);
+  border: 1px solid var(--color-accent-border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.calendar-selected-label {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-glow);
+}
+
+.calendar-selected-value {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--color-silver-mist);
+}
+
+.calendar-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.calendar-nav-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-surface-border);
+  background: rgba(11, 11, 11, 0.72);
+  color: var(--color-silver-mist);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.calendar-nav-btn:hover {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+  color: #ffffff;
+}
+
+.calendar-header-title-btn {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--color-silver-mist);
+  border: 1px solid transparent;
+  transition: all var(--transition-fast);
+}
+
+.calendar-header-title-btn:hover {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
+  color: #ffffff;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+.calendar-weekday {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  padding: 4px 0;
+}
+
+.calendar-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.calendar-day-btn {
+  position: relative;
+  height: 38px;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--color-silver-mist);
+  border: 1px solid transparent;
+  transition: all var(--transition-fast);
+}
+
+.calendar-day-btn:hover {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
+  color: #ffffff;
+}
+
+.calendar-day-btn.is-outside {
+  color: var(--color-text-muted);
+  opacity: 0.55;
+}
+
+.calendar-day-btn.is-today {
+  border-color: rgba(139, 92, 246, 0.55);
+  color: #ddd6fe;
+  font-weight: 700;
+}
+
+.calendar-day-btn.is-today::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-glow);
+  transform: translateX(-50%);
+}
+
+.calendar-day-btn.is-selected {
+  background: var(--gradient-accent);
+  border-color: var(--color-glow);
+  color: #ffffff;
+  font-weight: 700;
+  opacity: 1;
+  box-shadow: 0 0 18px -4px rgba(139, 92, 246, 0.75);
+}
+
+.calendar-day-btn.is-selected::after {
+  background: #ffffff;
+}
+
+.calendar-months-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.calendar-month-btn {
+  padding: 13px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(11, 11, 11, 0.72);
+  border: 1px solid var(--color-surface-border);
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  transition: all var(--transition-fast);
+}
+
+.calendar-month-btn:hover {
+  color: #ffffff;
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+}
+
+.calendar-month-btn.is-selected {
+  background: var(--gradient-accent);
+  border-color: var(--color-glow);
+  color: #ffffff;
+  box-shadow: 0 0 16px -4px rgba(139, 92, 246, 0.7);
+}
+
+

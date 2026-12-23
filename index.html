@@ -15,10 +15,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/reset.css?v=2.1" />
-  <link rel="stylesheet" href="./css/variables.css?v=2.1" />
-  <link rel="stylesheet" href="./css/layout.css?v=2.1" />
-  <link rel="stylesheet" href="./css/components.css?v=2.1" />
+  <link rel="stylesheet" href="./css/reset.css?v=2.2" />
+  <link rel="stylesheet" href="./css/variables.css?v=2.2" />
+  <link rel="stylesheet" href="./css/layout.css?v=2.2" />
+  <link rel="stylesheet" href="./css/components.css?v=2.2" />
 </head>
 <body>
   <!-- Ambient Background -->
@@ -446,10 +446,25 @@
 
           <div class="form-grid-2">
             <div class="form-group">
-              <label for="field-date" class="form-label">
+              <label for="field-date-trigger" class="form-label">
                 <span>Target Date <span class="required">*</span></span>
               </label>
-              <input type="date" id="field-date" class="input-field" required />
+              <input type="hidden" id="field-date" value="" />
+              <button
+                type="button"
+                id="field-date-trigger"
+                class="time-trigger-btn"
+                aria-haspopup="dialog"
+                aria-label="Open interactive calendar date picker"
+              >
+                <span id="field-date-display">Select Date</span>
+                <svg class="time-trigger-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+              </button>
               <span id="error-date" class="form-error" hidden></span>
             </div>
 
@@ -609,9 +624,66 @@
     </div>
   </div>
 
+  <!-- FUTURISTIC CALENDAR DATE PICKER MODAL -->
+  <div id="date-picker-modal" class="modal-overlay modal-overlay--clock" role="dialog" aria-modal="true" aria-labelledby="date-picker-title" hidden>
+    <div class="modal-dialog modal-dialog--calendar">
+      <div class="modal-header">
+        <h2 id="date-picker-title" class="modal-title">Select Target Date</h2>
+        <button type="button" id="date-close-btn" class="btn btn-ghost btn-icon" aria-label="Close calendar picker">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="calendar-picker-body">
+        <div class="calendar-selected-banner">
+          <span class="calendar-selected-label">Selected Target Date</span>
+          <span id="date-selected-readout" class="calendar-selected-value">Loading...</span>
+        </div>
+
+        <div class="calendar-nav-row">
+          <button type="button" id="date-prev-btn" class="calendar-nav-btn" aria-label="Previous month or year">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+
+          <button type="button" id="date-header-title-btn" class="calendar-header-title-btn" aria-label="Switch month and year view">
+            January 2027 ▾
+          </button>
+
+          <button type="button" id="date-next-btn" class="calendar-nav-btn" aria-label="Next month or year">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <div id="date-weekdays-row" class="calendar-weekdays" aria-hidden="true"></div>
+        <div id="date-days-grid" class="calendar-days-grid" role="grid" aria-label="Calendar days"></div>
+        <div id="date-months-grid" class="calendar-months-grid" hidden></div>
+
+        <div class="clock-presets" aria-label="Quick date presets">
+          <button type="button" class="clock-preset-pill" data-date-preset="today">Today</button>
+          <button type="button" class="clock-preset-pill" data-date-preset="tomorrow">Tomorrow</button>
+          <button type="button" class="clock-preset-pill" data-date-preset="7d">+7d</button>
+          <button type="button" class="clock-preset-pill" data-date-preset="30d">+30d</button>
+          <button type="button" class="clock-preset-pill" data-date-preset="1y">+1y</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="date-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="date-confirm-btn" class="btn btn-primary">Set Date</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" role="region" aria-label="Notifications" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=2.1"></script>
+  <script type="module" src="./js/app.js?v=2.2"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
-import { ChronovaClockPicker } from './clockPicker.js?v=2.1';
-import { EVENT_CATEGORIES } from './config.js?v=2.1';
+import { ChronovaClockPicker } from './clockPicker.js?v=2.2';
+import { EVENT_CATEGORIES } from './config.js?v=2.2';
+import { ChronovaDatePicker } from './datePicker.js?v=2.2';
 import {
   clearAllEvents,
   generateId,
@@ -7,16 +8,17 @@ import {
   loadSettings,
   saveEvents,
   saveSettings,
-} from './storage.js?v=2.1';
+} from './storage.js?v=2.2';
 import {
   formatLiveClock,
+  formatTargetDate,
   formatTargetTime,
   getCountdownBreakdown,
   getDefaultFutureInputs,
   getLocalTimezone,
   padUnit,
   parseLocalDateTime,
-} from './timeEngine.js?v=2.1';
+} from './timeEngine.js?v=2.2';
 import {
   attachImageErrorFallbacks,
   buildDetailsContentHtml,
@@ -25,7 +27,7 @@ import {
   buildSpotlightHtml,
   isValidHttpUrl,
   showToast,
-} from './ui.js?v=2.1';
+} from './ui.js?v=2.2';
 
 const state = {
   events: [],
@@ -86,6 +88,9 @@ const dom = {
   fieldTitle: document.getElementById('field-title'),
   fieldDescription: document.getElementById('field-description'),
   fieldDate: document.getElementById('field-date'),
+  fieldDateTrigger: document.getElementById('field-date-trigger'),
+  fieldDateDisplay: document.getElementById('field-date-display'),
+  datePickerModal: document.getElementById('date-picker-modal'),
   fieldTime: document.getElementById('field-time'),
   fieldTimeTrigger: document.getElementById('field-time-trigger'),
   fieldTimeDisplay: document.getElementById('field-time-display'),
@@ -144,6 +149,15 @@ function applySettingsToDom() {
   }
 }
 
+function syncDateDisplay() {
+  const dateVal = dom.fieldDate.value.trim();
+  if (!dateVal) {
+    dom.fieldDateDisplay.textContent = 'Select Date';
+    return;
+  }
+  dom.fieldDateDisplay.textContent = formatTargetDate(dateVal, '12:00');
+}
+
 function syncTimeDisplay() {
   const timeVal = dom.fieldTime.value.trim() || '20:00';
   const refDate = dom.fieldDate.value.trim() || '2027-01-01';
@@ -153,6 +167,17 @@ function syncTimeDisplay() {
     state.settings.clockFormat,
   );
 }
+
+const datePicker = new ChronovaDatePicker({
+  modalEl: dom.datePickerModal,
+  onConfirm: (canonicalDate) => {
+    dom.fieldDate.value = canonicalDate;
+    syncDateDisplay();
+    dom.fieldDateTrigger.classList.remove('is-invalid');
+    dom.errorDate.hidden = true;
+    dom.errorDate.textContent = '';
+  },
+});
 
 const clockPicker = new ChronovaClockPicker({
   modalEl: dom.clockPickerModal,
@@ -536,7 +561,7 @@ function clearFormErrors() {
   [
     [dom.fieldTitle, dom.errorTitle],
     [dom.fieldDescription, dom.errorDescription],
-    [dom.fieldDate, dom.errorDate],
+    [dom.fieldDateTrigger, dom.errorDate],
     [dom.fieldTimeTrigger, dom.errorTime],
     [dom.fieldImage, dom.errorImage],
   ].forEach(([input, errEl]) => {
@@ -574,6 +599,7 @@ function openCreateModal() {
   dom.fieldTitle.value = '';
   dom.fieldDescription.value = '';
   dom.fieldDate.value = defaults.targetDate;
+  syncDateDisplay();
   dom.fieldTime.value = defaults.targetTime;
   syncTimeDisplay();
   dom.fieldCategory.value = EVENT_CATEGORIES[0];
@@ -601,6 +627,7 @@ function openEditModal(eventId) {
   dom.fieldTitle.value = ev.title;
   dom.fieldDescription.value = ev.description;
   dom.fieldDate.value = ev.targetDate;
+  syncDateDisplay();
   dom.fieldTime.value = ev.targetTime;
   syncTimeDisplay();
   dom.fieldCategory.value = ev.category || EVENT_CATEGORIES[0];
@@ -647,7 +674,7 @@ function handleFormSubmit(e) {
   }
 
   if (!targetDate) {
-    setFieldError(dom.fieldDate, dom.errorDate, 'Please select a target date.');
+    setFieldError(dom.fieldDateTrigger, dom.errorDate, 'Please select a target date.');
     hasErrors = true;
   }
 
@@ -657,7 +684,7 @@ function handleFormSubmit(e) {
   }
 
   if (targetDate && targetTime && Number.isNaN(parseLocalDateTime(targetDate, targetTime))) {
-    setFieldError(dom.fieldDate, dom.errorDate, 'Please enter a valid calendar date and time.');
+    setFieldError(dom.fieldDateTrigger, dom.errorDate, 'Please enter a valid calendar date and time.');
     hasErrors = true;
   }
 
@@ -895,6 +922,9 @@ function bindEvents() {
 
   // Form events
   dom.form.addEventListener('submit', handleFormSubmit);
+  dom.fieldDateTrigger.addEventListener('click', () => {
+    datePicker.open(dom.fieldDate.value);
+  });
   dom.fieldTimeTrigger.addEventListener('click', () => {
     clockPicker.open(dom.fieldTime.value);
   });
@@ -946,7 +976,9 @@ function bindEvents() {
   // Global Escape key handler
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (!dom.clockPickerModal.hidden) {
+      if (!dom.datePickerModal.hidden) {
+        datePicker.close();
+      } else if (!dom.clockPickerModal.hidden) {
         clockPicker.close();
       } else if (!dom.confirmModal.hidden) {
         closeModal('confirm-modal');
